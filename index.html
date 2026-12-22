@@ -16,6 +16,9 @@
   :root {
     --xp-blue: #0a5ef8;
     --xp-blue-dark: #0831d9;
+    --frame: #0a5ef8;
+    --frame-ink: #fff;
+    --frame-shadow: 1px 1px 0 rgba(0,0,0,.45);
     --xp-face: #ece9d8;
     --xp-border: #7f9db9;
     --ink: #1b1b1b;
@@ -62,7 +65,7 @@
   .window {
     max-width: 440px; margin: 0 auto;
     background: var(--xp-face);
-    border: 3px solid var(--xp-blue-dark);
+    border: 3px solid var(--frame);
     border-radius: 9px 9px 3px 3px;
     box-shadow: 4px 6px 0 rgba(0,0,0,.25);
     overflow: hidden;
@@ -70,9 +73,9 @@
   .titlebar {
     display: flex; align-items: center; gap: 8px;
     padding: 6px 6px 6px 10px;
-    background: linear-gradient(#3d8dff, var(--xp-blue) 45%, #0848d8);
-    color: #fff; font-weight: bold; font-size: 14px;
-    text-shadow: 1px 1px 0 #0a246a;
+    background: linear-gradient(rgba(255,255,255,.32), rgba(255,255,255,0) 50%, rgba(0,0,0,.2)), var(--frame);
+    color: var(--frame-ink); font-weight: bold; font-size: 14px;
+    text-shadow: var(--frame-shadow);
   }
   .titlebar .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tb-btn {
@@ -183,8 +186,13 @@
     display: flex; align-items: center; gap: 8px; padding: 6px 8px;
     border-top: 1px solid #c8c4b0; background: #f4f2e8; font-size: 11px; color: #444;
   }
-  .palette { display: grid; grid-template-columns: repeat(14, 12px); grid-template-rows: repeat(2, 12px); gap: 1px; }
-  .palette i { border: 1px solid #808080; }
+  .statusbar { flex-direction: column; align-items: stretch; gap: 5px; }
+  .palette { display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px; }
+  .palette button {
+    aspect-ratio: 1; min-width: 0; padding: 0; cursor: pointer;
+    border: 1px solid #808080; box-shadow: inset 1px 1px 0 rgba(255,255,255,.5);
+  }
+  .palette button.on { outline: 2px solid #000; outline-offset: 1px; }
 
   /* ---------- Dialog ---------- */
   .dialog-wrap {
@@ -357,7 +365,7 @@
 
     <fieldset id="arcade">
       <legend>ZONA ARCADE</legend>
-      <div class="row" style="border:0;padding-top:0"><div><b>Llega al Oxalc Fest</b><small>Elige desde dónde vienes y salta los obstáculos hasta Chota junto a Oreo. Toca la pantalla del juego para saltar.</small></div></div>
+      <div class="row" style="border:0;padding-top:0"><div><b>Llega al Oxalc Fest</b><small>Elige desde dónde vienes y avanza lo más lejos que puedas junto a Oreo. El juego no termina hasta que te gane un obstáculo. Toca la pantalla del juego para saltar.</small></div></div>
       <canvas id="game" width="320" height="170" aria-label="Minijuego: llega a Chota saltando obstáculos"></canvas>
       <div class="origins" id="origins">
         <button class="btn" type="button" data-route="cajamarca">Cajamarca<small>Fácil</small></button>
@@ -373,8 +381,8 @@
   </div>
 
   <div class="statusbar">
-    <div class="palette" id="palette" aria-hidden="true"></div>
-    <span>Listo</span>
+    <span>Toca un color para pintar el marco de la invitación</span>
+    <div class="palette" id="palette" role="group" aria-label="Colores del marco"></div>
   </div>
 </main>
 
@@ -508,10 +516,36 @@
   paintSvg(catSvg, CAT);
 
   /* ---------- Paint palette ---------- */
-  var pal = ["#000","#808080","#800000","#808000","#008000","#008080","#000080","#800080","#808040","#004040","#0080ff","#004080","#8000ff","#804000",
+  var pal = ["#000","#808080","#800000","#808000","#008000","#008080","#000080","#800080","#808040","#004040","#0080ff","#0a5ef8","#8000ff","#804000",
              "#fff","#c0c0c0","#f00","#ff0","#0f0","#0ff","#00f","#f0f","#ffff80","#00ff80","#80ffff","#8080ff","#ff0080","#ff8040"];
   var palEl = document.getElementById("palette");
-  pal.forEach(function (c) { var i = document.createElement("i"); i.style.background = c; palEl.appendChild(i); });
+  function hexToRgb(h) {
+    h = h.replace("#", "");
+    if (h.length === 3) h = h.split("").map(function (c) { return c + c; }).join("");
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function setFrame(c, save) {
+    var rgb = hexToRgb(c);
+    var lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+    var root = document.documentElement.style;
+    root.setProperty("--frame", c);
+    root.setProperty("--frame-ink", lum > 0.62 ? "#000" : "#fff");
+    root.setProperty("--frame-shadow", lum > 0.62 ? "none" : "1px 1px 0 rgba(0,0,0,.45)");
+    Array.prototype.forEach.call(palEl.children, function (b) { b.classList.toggle("on", b.getAttribute("data-c") === c); });
+    if (save) { try { localStorage.setItem("oxalcFrame", c); } catch (e) {} }
+  }
+  pal.forEach(function (c) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.style.background = c;
+    b.setAttribute("data-c", c);
+    b.setAttribute("aria-label", "Color " + c);
+    b.addEventListener("click", function () { setFrame(c, true); });
+    palEl.appendChild(b);
+  });
+  var savedFrame = null;
+  try { savedFrame = localStorage.getItem("oxalcFrame"); } catch (e) {}
+  setFrame(savedFrame && pal.indexOf(savedFrame) >= 0 ? savedFrame : "#0a5ef8", false);
 
   /* ---------- Countdown ---------- */
   var cd = document.getElementById("countdown");
@@ -705,9 +739,9 @@
     var W = cv.width, H = cv.height, GROUND = H - 22, PW = 24, PH = 56;
     var FONT = "7px 'Press Start 2P', monospace";
     var ROUTES = {
-      cajamarca: { name: "Cajamarca", speed: 2.4, goal: 1800 },
-      chiclayo: { name: "Chiclayo", speed: 2.9, goal: 2800 },
-      lima: { name: "Lima", speed: 3.4, goal: 4200 }
+      cajamarca: { name: "Cajamarca", speed: 2.4 },
+      chiclayo: { name: "Chiclayo", speed: 2.9 },
+      lima: { name: "Lima", speed: 3.4 }
     };
     var OBSTACLES = ["flojera", "tráfico", "lluvia", "neblina", "curva", "sueño", "excusa", "chamba"];
     var LEGS_B = [
@@ -747,19 +781,20 @@
     var SPR_B = makeSprite(SPRITE.slice(0, 19).concat(LEGS_B));
 
     var best = {};
-    try { best = JSON.parse(store("oxalcBest") || "{}") || {}; } catch (e) { best = {}; }
+    try { best = JSON.parse(store("oxalcBestM") || "{}") || {}; } catch (e) { best = {}; }
+    var MILE = 1000; // world units between distance markers (= 100 m)
 
     var state = "menu", routeKey = null, route = null;
-    var p, obs, dist, speed, frame, last, nextGap, hitLabel = "", endedAt = 0;
+    var p, obs, dist, speed, frame, last, nextGap, hitLabel = "", endedAt = 0, newRecord = false, nextMile;
     var originsEl = document.getElementById("origins");
     var actionsEl = document.getElementById("gameActions");
     var helpEl = document.getElementById("gHelp");
 
-    function pct() { return Math.min(100, Math.floor(dist / route.goal * 100)); }
+    function meters() { return Math.floor(dist / 10); }
 
     function reset() {
       p = { x: 40, y: GROUND - PH, vy: 0, on: true };
-      obs = []; dist = 0; speed = route.speed; frame = 0; nextGap = 180; hist = [];
+      obs = []; dist = 0; speed = route.speed; frame = 0; nextGap = 180; hist = []; nextMile = MILE;
     }
 
     function start(key) {
@@ -768,24 +803,26 @@
         b.classList.toggle("on", b.getAttribute("data-route") === key);
       });
       actionsEl.classList.remove("show");
-      helpEl.textContent = best[key] ? "Tu récord desde " + route.name + ": " + best[key] + "%" : "Toca la pantalla del juego para saltar.";
+      helpEl.textContent = best[key] ? "Tu récord desde " + route.name + ": " + best[key] + " m" : "Toca la pantalla del juego para saltar.";
       reset();
       state = "run";
       last = performance.now();
       requestAnimationFrame(loop);
     }
 
-    function end(won, label) {
-      state = won ? "win" : "over";
+    function end(label) {
+      state = "over";
       hitLabel = label || "";
       endedAt = performance.now();
-      var score = won ? 100 : pct();
-      if (!best[routeKey] || score > best[routeKey]) {
+      var score = meters();
+      newRecord = !best[routeKey] || score > best[routeKey];
+      if (newRecord) {
         best[routeKey] = score;
-        store("oxalcBest", JSON.stringify(best));
+        store("oxalcBestM", JSON.stringify(best));
       }
-      helpEl.textContent = "Tu récord desde " + route.name + ": " + best[routeKey] + "%";
-      if (won) sfx.levelUp(); else sfx.hit();
+      helpEl.textContent = "Tu récord desde " + route.name + ": " + best[routeKey] + " m";
+      sfx.hit();
+      if (newRecord && score > 0) setTimeout(sfx.levelUp, 450);
       actionsEl.classList.add("show");
       draw();
     }
@@ -797,7 +834,8 @@
     function update(dt) {
       frame += dt;
       dist += speed * dt;
-      speed = route.speed + (dist / route.goal) * 1.2;
+      speed = route.speed + Math.min(3, dist / 4000);
+      if (dist >= nextMile) { nextMile += MILE; tone(988, 0.06); tone(1319, 0.08, "square", 0.06); }
 
       p.vy += 0.55 * dt;
       p.y += p.vy * dt;
@@ -808,25 +846,22 @@
       for (var i = 0; i < obs.length; i++) obs[i].x -= speed * dt;
       obs = obs.filter(function (o) { return o.x + o.w > -60; });
 
-      if (dist < route.goal - 300) {
-        var lastO = obs[obs.length - 1];
-        if (!lastO || lastO.x < W - nextGap) {
-          obs.push({
-            x: W + 10,
-            w: 12 + Math.random() * 8,
-            h: 14 + Math.random() * 14,
-            label: OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)]
-          });
-          nextGap = 150 + Math.random() * 130 + speed * 12;
-        }
+      var lastO = obs[obs.length - 1];
+      if (!lastO || lastO.x < W - nextGap) {
+        obs.push({
+          x: W + 10,
+          w: 12 + Math.random() * 8,
+          h: 14 + Math.random() * 14,
+          label: OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)]
+        });
+        nextGap = 150 + Math.random() * 130 + speed * 12;
       }
 
       var px = p.x + 5, py = p.y + 4, pw = PW - 10, ph = PH - 6;
       for (var j = 0; j < obs.length; j++) {
         var o = obs[j], oy = GROUND - o.h;
-        if (px < o.x + o.w && px + pw > o.x && py < oy + o.h && py + ph > oy) { end(false, o.label); return; }
+        if (px < o.x + o.w && px + pw > o.x && py < oy + o.h && py + ph > oy) { end(o.label); return; }
       }
-      if (dist >= route.goal) end(true);
     }
 
     function text(str, x, y, color, align) {
@@ -874,12 +909,13 @@
       for (var k = 0; k < W / 24 + 2; k++) ctx.fillRect(k * 24 - dOff, GROUND + 9, 12, 2);
 
       if (route) {
-        // finish sign
-        var signX = p.x + 40 + (route.goal - d);
-        if (signX < W + 10) {
-          ctx.fillStyle = "#5b3a1e"; ctx.fillRect(signX + 22, GROUND - 40, 4, 40);
-          ctx.fillStyle = "#c0101a"; ctx.fillRect(signX, GROUND - 58, 48, 20);
-          text("CHOTA", signX + 24, GROUND - 45, "#fff");
+        // distance marker every 100 m
+        var mile = Math.ceil((d + 1) / MILE) * MILE;
+        var signX = p.x + (mile - d) - 24;
+        if (signX < W + 10 && signX > -60) {
+          ctx.fillStyle = "#5b3a1e"; ctx.fillRect(signX + 22, GROUND - 34, 4, 34);
+          ctx.fillStyle = "#2f9e3a"; ctx.fillRect(signX, GROUND - 52, 48, 20);
+          text(Math.round(mile / 10) + " m", signX + 24, GROUND - 39, "#fff");
         }
 
         // obstacles
@@ -901,21 +937,21 @@
         var cspr = state === "run" && (lift > 0 || Math.floor(frame / 5) % 2) ? CAT_B : CAT_A;
         ctx.drawImage(cspr, p.x - 30, GROUND - 16 - lift, 24, 16);
 
-        // progress HUD
-        var ratio = Math.min(1, d / route.goal);
-        ctx.fillStyle = "#fff"; ctx.fillRect(8, 6, W - 16, 8);
-        ctx.strokeStyle = "#0831d9"; ctx.lineWidth = 1; ctx.strokeRect(8.5, 6.5, W - 17, 7);
-        ctx.fillStyle = "#37b24d"; ctx.fillRect(9, 7, (W - 18) * ratio, 6);
-        text(route.name, 8, 26, "#fff", "left");
-        text("CHOTA", W - 8, 26, "#fff", "right");
+        // score HUD
+        text("DESDE " + route.name.toUpperCase(), 8, 16, "#fff", "left");
+        text(meters() + " m", W - 8, 16, "#fff", "right");
+        if (best[routeKey]) text("RÉCORD " + best[routeKey] + " m", W - 8, 28, "#e8f2ff", "right");
       }
 
       if (state === "menu") {
         panel([["LLEGA AL OXALC FEST", "#0831d9"], ["Elige desde dónde", "#1b1b1b"], ["vienes para empezar", "#1b1b1b"]]);
       } else if (state === "over") {
-        panel([["TE GANÓ: " + hitLabel.toUpperCase(), "#c0101a"], ["Avanzaste " + pct() + "% del camino", "#1b1b1b"], ["Toca para reintentar", "#555"]]);
-      } else if (state === "win") {
-        panel([["¡LLEGASTE A CHOTA!", "#2f9e3a"], ["Nivel 25 desbloqueado", "#1b1b1b"], ["Nos vemos el 2 de enero", "#555"]]);
+        panel([
+          ["TE GANÓ: " + hitLabel.toUpperCase(), "#c0101a"],
+          ["Recorriste " + meters() + " m", "#1b1b1b"],
+          newRecord && meters() > 0 ? ["¡NUEVO RÉCORD!", "#2f9e3a"] : ["Récord: " + best[routeKey] + " m", "#555"],
+          ["Toca para reintentar", "#555"]
+        ]);
       }
     }
 
@@ -931,7 +967,7 @@
       e.preventDefault();
       initAudio();
       if (state === "run") jump();
-      else if ((state === "over" || state === "win") && performance.now() - endedAt > 600) start(routeKey);
+      else if (state === "over" && performance.now() - endedAt > 600) start(routeKey);
     }
     cv.addEventListener("touchstart", onTap, { passive: false });
     cv.addEventListener("mousedown", onTap);
@@ -948,9 +984,7 @@
     document.getElementById("gShare").addEventListener("click", function () {
       if (!route) return;
       var url = location.origin + location.pathname;
-      var msg = state === "win"
-        ? "Llegué de " + route.name + " a Chota en el minijuego del Oxalc Fest. ¿Tú llegas? " + url
-        : "Avancé " + pct() + "% del camino de " + route.name + " a Chota en el minijuego del Oxalc Fest. ¿Me superas? " + url;
+      var msg = "Recorrí " + best[routeKey] + " m camino al Oxalc Fest saliendo desde " + route.name + ". ¿Me superas? " + url;
       window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
     });
 
