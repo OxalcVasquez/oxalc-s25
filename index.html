@@ -290,7 +290,7 @@
     <div class="xp">
       <div class="xp-label"><span>EXP</span><span id="xpPct">0%</span></div>
       <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
-      <small>Solo falta tu asistencia para completar la barra.</small>
+      <small id="xpNote">Solo falta tu asistencia para completar la barra.</small>
     </div>
 
     <nav class="desk" aria-label="Secciones de la invitación">
@@ -398,6 +398,18 @@
 
   var PHONE = "51948010656";
   var EVENT_TIME = new Date("2027-01-02T14:00:00-05:00");
+  var LEVEL_START = new Date("2026-01-02T14:00:00-05:00");
+  var DAY = 864e5;
+  function xpProgress() {
+    var total = EVENT_TIME - LEVEL_START;
+    var done = Math.min(total, Math.max(0, new Date() - LEVEL_START));
+    return {
+      pct: Math.floor(done / total * 1000) / 10,
+      day: Math.min(Math.round(total / DAY), Math.floor(done / DAY) + 1),
+      days: Math.round(total / DAY),
+      left: Math.max(0, Math.ceil((EVENT_TIME - new Date()) / DAY))
+    };
+  }
 
   /* ---------- Boot screen ---------- */
   var boot = document.getElementById("boot");
@@ -405,8 +417,12 @@
     if (boot.classList.contains("hide")) return;
     boot.classList.add("hide");
     setTimeout(function () {
-      document.getElementById("xpFill").style.width = "96%";
-      animatePct(96, 2200);
+      var xp = xpProgress();
+      document.getElementById("xpFill").style.width = xp.pct + "%";
+      animatePct(xp.pct, 2200);
+      document.getElementById("xpNote").textContent = xp.left > 0
+        ? "Día " + xp.day + " de " + xp.days + " del nivel 24. Faltan " + xp.left + (xp.left === 1 ? " día." : " días.")
+        : "¡Nivel 25 alcanzado!";
     }, 300);
   }
   boot.addEventListener("click", function () { initAudio(); sfx.start(); startApp(); });
@@ -417,7 +433,7 @@
     var start = performance.now();
     (function tick(now) {
       var p = Math.min(1, (now - start) / ms);
-      el.textContent = Math.round(target * p) + "%";
+      el.textContent = (p < 1 ? Math.round(target * p) : target.toFixed(1)) + "%";
       if (p < 1) requestAnimationFrame(tick);
     })(start);
   }
