@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jordan está por subir de nivel</title>
+<title>Oxalc Fest · Jordan está por subir de nivel</title>
 <meta name="description" content="Nueva misión desbloqueada: cumpleaños de Jordan. Sábado 2 de enero, 2 p.m.">
-<meta property="og:title" content="Jordan está por subir de nivel">
+<meta property="og:title" content="Oxalc Fest · Jordan está por subir de nivel">
 <meta property="og:description" content="Nueva misión desbloqueada. ¿Aceptas?">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0a5ef8">
@@ -99,6 +99,10 @@
     text-align: center; margin: 12px 0 6px;
   }
   h1 em { font-style: normal; color: var(--xp-blue); }
+  .fest {
+    font-family: var(--pixel); font-size: 11px; text-align: center; margin-top: 12px;
+    color: #fff; background: #c0101a; padding: 6px 8px; border: 2px solid #000; box-shadow: 3px 3px 0 #000;
+  }
   .hero {
     display: flex; align-items: flex-end; justify-content: center; gap: 18px;
     margin: 14px 0 6px;
@@ -217,7 +221,7 @@
 
 <main class="window" role="main">
   <div class="titlebar">
-    <span class="t">mision_cumple.exe</span>
+    <span class="t">oxalc_fest.exe</span>
     <span class="tb-btn" aria-hidden="true">_</span>
     <span class="tb-btn" aria-hidden="true">□</span>
     <span class="tb-btn x" aria-hidden="true">×</span>
@@ -228,6 +232,7 @@
 
   <div class="content">
     <div class="alert">! NUEVA MISIÓN DESBLOQUEADA !</div>
+    <div class="fest">OXALC FEST · NIVEL 25</div>
     <h1>Jordan está por<br><em>subir de nivel</em></h1>
 
     <div class="hero">
@@ -256,9 +261,17 @@
 
     <fieldset>
       <legend>RECOMPENSAS</legend>
-      <div class="row"><span class="ico">+</span><div><b>Comida</b><small>Información clasificada. Confía en el proceso.</small></div></div>
-      <div class="row"><span class="ico">+</span><div><b>Música variada</b><small>Hay para todos los gustos, sin excepción.</small></div></div>
+      <div class="row"><span class="ico">+</span><div><b>Comida</b><small>Habrá comida. Llega con hambre.</small></div></div>
+      <div class="row"><span class="ico">+</span><div><b>Música variada</b><small>Y parte de la lista la pones tú (ver misiones secundarias).</small></div></div>
       <div class="row"><span class="ico">+</span><div><b>Pista de baile desbloqueada</b><small>Bailar no es obligatorio, pero da EXP extra.</small></div></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>MISIONES SECUNDARIAS</legend>
+      <div class="row"><span class="ico">♪</span><div><b>Agrega tu canción</b><small>La playlist es colaborativa. Si no suena, es porque no la agregaste.</small>
+        <a class="btn small" href="https://open.spotify.com/playlist/31az2r79wRATzJpVG5Ydjc" target="_blank" rel="noopener">Abrir playlist en Spotify</a></div></div>
+      <div class="row"><span class="ico">▣</span><div><b>Sube tus fotos</b><small>Todo lo que captures en la fiesta va al álbum compartido. Las borrosas también cuentan.</small>
+        <a class="btn small" href="https://photos.app.goo.gl/YGDSs2zs5xuVc1sF8" target="_blank" rel="noopener">Abrir álbum de fotos</a></div></div>
     </fieldset>
 
     <fieldset class="penalty">
@@ -424,7 +437,7 @@
       return;
     }
     var msg = "¡Misión aceptada! Soy " + name +
-      " y confirmo mi asistencia a tu cumple el sábado 2 de enero a las 2 p.m. en Punto Fijo Events.";
+      " y confirmo mi asistencia al Oxalc Fest el sábado 2 de enero a las 2 p.m. en Punto Fijo Events.";
     document.getElementById("xpFill").style.width = "100%";
     document.getElementById("xpPct").textContent = "100%";
     showToast("¡Misión aceptada! Abriendo WhatsApp...");
