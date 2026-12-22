@@ -208,6 +208,24 @@
   }
   .toast.show { transform: translate(-50%, 0); }
 
+  .hero svg { cursor: pointer; }
+  .hero svg.dance { animation: dance .3s steps(2) infinite; }
+  @keyframes dance { 0% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-8px); } }
+  #game {
+    display: block; width: 100%; height: auto; image-rendering: pixelated;
+    border: 2px solid var(--xp-border); border-radius: 2px; background: #9cc8f5;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
+  .origins { display: flex; gap: 6px; margin-top: 8px; }
+  .origins .btn { flex: 1; padding: 6px 4px; font-size: 13px; flex-direction: column; gap: 0; }
+  .origins .btn small { font-size: 10px; color: #555; }
+  .origins .btn.on { box-shadow: inset 0 0 0 2px #c0101a; }
+  .game-actions { display: none; gap: 6px; margin-top: 8px; }
+  .game-actions.show { display: flex; }
+  .game-actions .btn { flex: 1; }
+  .game-help { font-size: 12px; color: #555; margin: 8px 0 0; text-align: center; }
+  #mute { position: fixed; right: 10px; bottom: 10px; z-index: 35; min-height: 36px; padding: 6px 10px; font-size: 12px; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -218,7 +236,7 @@
 <div id="boot" aria-hidden="true">
   <div class="logo">Jordan<span>OS</span><br>Edición 2027</div>
   <div class="bootbar"><i></i></div>
-  <small>Cargando misión... (toca para saltar)</small>
+  <small>Toca la pantalla para iniciar (con sonido)</small>
 </div>
 
 <main class="window" role="main">
@@ -304,6 +322,22 @@
       </div>
       <div class="note">Al aceptar se abre WhatsApp con tu confirmación lista para enviar.</div>
     </fieldset>
+
+    <fieldset>
+      <legend>ZONA ARCADE</legend>
+      <div class="row" style="border:0;padding-top:0"><div><b>Llega al Oxalc Fest</b><small>Elige desde dónde vienes y salta los obstáculos hasta Chota. Toca la pantalla del juego para saltar.</small></div></div>
+      <canvas id="game" width="320" height="170" aria-label="Minijuego: llega a Chota saltando obstáculos"></canvas>
+      <div class="origins" id="origins">
+        <button class="btn" type="button" data-route="cajamarca">Cajamarca<small>Fácil</small></button>
+        <button class="btn" type="button" data-route="chiclayo">Chiclayo<small>Normal</small></button>
+        <button class="btn" type="button" data-route="lima">Lima<small>Difícil</small></button>
+      </div>
+      <div class="game-actions" id="gameActions">
+        <button class="btn" type="button" id="gRetry">Otra vez</button>
+        <button class="btn" type="button" id="gShare">Compartir puntaje</button>
+      </div>
+      <p class="game-help" id="gHelp">Pista: tócame 5 veces arriba. Sí, a mí, al personaje.</p>
+    </fieldset>
   </div>
 
   <div class="statusbar">
@@ -324,6 +358,7 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+<button class="btn" id="mute" type="button" aria-pressed="false">Sonido: sí</button>
 
 <script>
 (function () {
@@ -342,8 +377,8 @@
       animatePct(96, 2200);
     }, 300);
   }
-  boot.addEventListener("click", startApp);
-  setTimeout(startApp, 1800);
+  boot.addEventListener("click", function () { initAudio(); sfx.start(); startApp(); });
+  setTimeout(startApp, 6000);
 
   function animatePct(target, ms) {
     var el = document.getElementById("xpPct");
@@ -448,9 +483,10 @@
     document.getElementById("xpFill").style.width = "100%";
     document.getElementById("xpPct").textContent = "100%";
     showToast("¡Misión aceptada! Abriendo WhatsApp...");
+    sfx.levelUp();
     setTimeout(function () {
       window.location.href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(msg);
-    }, 700);
+    }, 1100);
   });
 
   /* ---------- Reject (runs away) ---------- */
@@ -462,6 +498,7 @@
   function flee(e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
     tries++;
+    sfx.error();
     if (tries >= 7) { dialog.classList.add("show"); tries = 0; }
     reject.textContent = LABELS[(tries + LABELS.length - 1) % LABELS.length];
 
@@ -494,6 +531,318 @@
     nameInput.scrollIntoView({ behavior: "smooth", block: "center" });
     setTimeout(function () { nameInput.focus(); }, 400);
   });
+
+  /* ---------- Sound (Web Audio, no files) ---------- */
+  function store(key, val) {
+    try { if (val === undefined) return localStorage.getItem(key); localStorage.setItem(key, val); } catch (e) { return null; }
+  }
+  var AC = null;
+  var muted = store("oxalcMuted") === "1";
+  function initAudio() {
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+    } catch (e) { AC = null; }
+  }
+  document.addEventListener("click", initAudio);
+  document.addEventListener("touchend", initAudio);
+
+  function tone(freq, dur, type, delay, vol) {
+    if (!AC || muted) return;
+    var t = AC.currentTime + (delay || 0);
+    var o = AC.createOscillator();
+    var g = AC.createGain();
+    o.type = type || "square";
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol || 0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g);
+    g.connect(AC.destination);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+  function seq(notes, step, type) {
+    notes.forEach(function (f, i) { tone(f, step * 1.1, type, i * step); });
+  }
+  var sfx = {
+    click: function () { tone(880, 0.04); },
+    start: function () { seq([392, 523, 659, 784], 0.09); },
+    jump: function () { tone(420, 0.08); tone(640, 0.08, "square", 0.05); },
+    error: function () { tone(330, 0.1); tone(220, 0.18, "square", 0.1); },
+    hit: function () { tone(160, 0.35, "sawtooth", 0, 0.07); tone(90, 0.3, "sawtooth", 0.12, 0.06); },
+    levelUp: function () { seq([523, 659, 784, 1047], 0.1); tone(1319, 0.35, "triangle", 0.4, 0.06); },
+    dance: function () { seq([659, 784, 659, 523, 587, 659, 784, 1047], 0.12, "triangle"); }
+  };
+
+  var muteBtn = document.getElementById("mute");
+  function renderMute() {
+    muteBtn.textContent = muted ? "Sonido: no" : "Sonido: sí";
+    muteBtn.setAttribute("aria-pressed", String(muted));
+  }
+  muteBtn.addEventListener("click", function () {
+    muted = !muted;
+    store("oxalcMuted", muted ? "1" : "0");
+    renderMute();
+    sfx.click();
+  });
+  renderMute();
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".btn");
+    if (b && b.id !== "reject" && b.id !== "accept" && b.id !== "mute") sfx.click();
+  });
+
+  /* ---------- Easter egg: tap the hero 5 times ---------- */
+  var taps = 0, tapTimer;
+  svg.addEventListener("click", function () {
+    taps++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(function () { taps = 0; }, 1500);
+    if (taps >= 5) {
+      taps = 0;
+      svg.classList.add("dance");
+      sfx.dance();
+      showToast("Desbloqueaste: modo fiesta");
+      setTimeout(function () { svg.classList.remove("dance"); }, 3200);
+    } else {
+      sfx.click();
+    }
+  });
+
+  /* ---------- Minigame: Llega al Oxalc Fest ---------- */
+  (function () {
+    var cv = document.getElementById("game");
+    var ctx = cv.getContext("2d");
+    var W = cv.width, H = cv.height, GROUND = H - 22, PW = 24, PH = 56;
+    var FONT = "7px 'Press Start 2P', monospace";
+    var ROUTES = {
+      cajamarca: { name: "Cajamarca", speed: 2.4, goal: 1800 },
+      chiclayo: { name: "Chiclayo", speed: 2.9, goal: 2800 },
+      lima: { name: "Lima", speed: 3.4, goal: 4200 }
+    };
+    var OBSTACLES = ["flojera", "tráfico", "lluvia", "neblina", "curva", "sueño", "excusa", "chamba"];
+    var LEGS_B = [
+      "..bbb..bbb..", "..bbb..bbb..", "..bbb..bbb..", "..bbb..bbb..", "..bbb..bbb..",
+      "..bbb..kkk..", "..bbb.kkkk..", "..kkk.......", ".kkkk......."
+    ];
+    function makeSprite(rows) {
+      var c = document.createElement("canvas");
+      c.width = 12; c.height = 28;
+      var x = c.getContext("2d");
+      rows.forEach(function (r, y) {
+        r.split("").forEach(function (ch, i) {
+          if (COLORS[ch]) { x.fillStyle = COLORS[ch]; x.fillRect(i, y, 1, 1); }
+        });
+      });
+      return c;
+    }
+    var SPR_A = makeSprite(SPRITE);
+    var SPR_B = makeSprite(SPRITE.slice(0, 19).concat(LEGS_B));
+
+    var best = {};
+    try { best = JSON.parse(store("oxalcBest") || "{}") || {}; } catch (e) { best = {}; }
+
+    var state = "menu", routeKey = null, route = null;
+    var p, obs, dist, speed, frame, last, nextGap, hitLabel = "", endedAt = 0;
+    var originsEl = document.getElementById("origins");
+    var actionsEl = document.getElementById("gameActions");
+    var helpEl = document.getElementById("gHelp");
+
+    function pct() { return Math.min(100, Math.floor(dist / route.goal * 100)); }
+
+    function reset() {
+      p = { x: 34, y: GROUND - PH, vy: 0, on: true };
+      obs = []; dist = 0; speed = route.speed; frame = 0; nextGap = 180;
+    }
+
+    function start(key) {
+      routeKey = key; route = ROUTES[key];
+      Array.prototype.forEach.call(originsEl.children, function (b) {
+        b.classList.toggle("on", b.getAttribute("data-route") === key);
+      });
+      actionsEl.classList.remove("show");
+      helpEl.textContent = best[key] ? "Tu récord desde " + route.name + ": " + best[key] + "%" : "Toca la pantalla del juego para saltar.";
+      reset();
+      state = "run";
+      last = performance.now();
+      requestAnimationFrame(loop);
+    }
+
+    function end(won, label) {
+      state = won ? "win" : "over";
+      hitLabel = label || "";
+      endedAt = performance.now();
+      var score = won ? 100 : pct();
+      if (!best[routeKey] || score > best[routeKey]) {
+        best[routeKey] = score;
+        store("oxalcBest", JSON.stringify(best));
+      }
+      helpEl.textContent = "Tu récord desde " + route.name + ": " + best[routeKey] + "%";
+      if (won) sfx.levelUp(); else sfx.hit();
+      actionsEl.classList.add("show");
+      draw();
+    }
+
+    function jump() {
+      if (state === "run" && p.on) { p.vy = -8.6; p.on = false; sfx.jump(); }
+    }
+
+    function update(dt) {
+      frame += dt;
+      dist += speed * dt;
+      speed = route.speed + (dist / route.goal) * 1.2;
+
+      p.vy += 0.55 * dt;
+      p.y += p.vy * dt;
+      if (p.y >= GROUND - PH) { p.y = GROUND - PH; p.vy = 0; p.on = true; }
+
+      for (var i = 0; i < obs.length; i++) obs[i].x -= speed * dt;
+      obs = obs.filter(function (o) { return o.x + o.w > -60; });
+
+      if (dist < route.goal - 300) {
+        var lastO = obs[obs.length - 1];
+        if (!lastO || lastO.x < W - nextGap) {
+          obs.push({
+            x: W + 10,
+            w: 12 + Math.random() * 8,
+            h: 14 + Math.random() * 14,
+            label: OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)]
+          });
+          nextGap = 150 + Math.random() * 130 + speed * 12;
+        }
+      }
+
+      var px = p.x + 5, py = p.y + 4, pw = PW - 10, ph = PH - 6;
+      for (var j = 0; j < obs.length; j++) {
+        var o = obs[j], oy = GROUND - o.h;
+        if (px < o.x + o.w && px + pw > o.x && py < oy + o.h && py + ph > oy) { end(false, o.label); return; }
+      }
+      if (dist >= route.goal) end(true);
+    }
+
+    function text(str, x, y, color, align) {
+      ctx.font = FONT;
+      ctx.textAlign = align || "center";
+      ctx.fillStyle = color || "#000";
+      ctx.fillText(str, x, y);
+    }
+
+    function panel(lines) {
+      var h = 18 + lines.length * 14;
+      var y0 = (H - h) / 2 - 6;
+      ctx.fillStyle = "#ece9d8";
+      ctx.fillRect(30, y0, W - 60, h);
+      ctx.strokeStyle = "#0831d9"; ctx.lineWidth = 2;
+      ctx.strokeRect(30, y0, W - 60, h);
+      lines.forEach(function (l, i) { text(l[0], W / 2, y0 + 18 + i * 14, l[1]); });
+    }
+
+    function draw() {
+      var d = dist || 0;
+      var sky = ctx.createLinearGradient(0, 0, 0, GROUND);
+      sky.addColorStop(0, "#3f8be0"); sky.addColorStop(1, "#bfe0fb");
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, GROUND);
+
+      // mountains (parallax)
+      [[0.15, "#7aa6c9", 70, 140], [0.35, "#5d8f4a", 45, 100]].forEach(function (m) {
+        ctx.fillStyle = m[1];
+        var off = (d * m[0]) % m[3];
+        for (var i = -1; i <= Math.ceil(W / m[3]) + 1; i++) {
+          var bx = i * m[3] - off;
+          ctx.beginPath();
+          ctx.moveTo(bx, GROUND);
+          ctx.lineTo(bx + m[3] / 2, GROUND - m[2]);
+          ctx.lineTo(bx + m[3], GROUND);
+          ctx.fill();
+        }
+      });
+
+      // ground and road
+      ctx.fillStyle = "#4c9a2a"; ctx.fillRect(0, GROUND, W, H - GROUND);
+      ctx.fillStyle = "#6b5a45"; ctx.fillRect(0, GROUND + 4, W, 12);
+      ctx.fillStyle = "#f7c331";
+      var dOff = d % 24;
+      for (var k = 0; k < W / 24 + 2; k++) ctx.fillRect(k * 24 - dOff, GROUND + 9, 12, 2);
+
+      if (route) {
+        // finish sign
+        var signX = p.x + 40 + (route.goal - d);
+        if (signX < W + 10) {
+          ctx.fillStyle = "#5b3a1e"; ctx.fillRect(signX + 22, GROUND - 40, 4, 40);
+          ctx.fillStyle = "#c0101a"; ctx.fillRect(signX, GROUND - 58, 48, 20);
+          text("CHOTA", signX + 24, GROUND - 45, "#fff");
+        }
+
+        // obstacles
+        obs.forEach(function (o) {
+          var oy = GROUND - o.h;
+          ctx.fillStyle = "#000"; ctx.fillRect(o.x - 1, oy - 1, o.w + 2, o.h + 1);
+          ctx.fillStyle = "#c0101a"; ctx.fillRect(o.x, oy, o.w, o.h);
+          text(o.label, o.x + o.w / 2, oy - 4, "#1b1b1b");
+        });
+
+        // player
+        var spr = !p.on || Math.floor(frame / 6) % 2 ? SPR_B : SPR_A;
+        if (state !== "run") spr = SPR_A;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(spr, p.x, p.y, PW, PH);
+
+        // progress HUD
+        var ratio = Math.min(1, d / route.goal);
+        ctx.fillStyle = "#fff"; ctx.fillRect(8, 6, W - 16, 8);
+        ctx.strokeStyle = "#0831d9"; ctx.lineWidth = 1; ctx.strokeRect(8.5, 6.5, W - 17, 7);
+        ctx.fillStyle = "#37b24d"; ctx.fillRect(9, 7, (W - 18) * ratio, 6);
+        text(route.name, 8, 26, "#fff", "left");
+        text("CHOTA", W - 8, 26, "#fff", "right");
+      }
+
+      if (state === "menu") {
+        panel([["LLEGA AL OXALC FEST", "#0831d9"], ["Elige desde dónde", "#1b1b1b"], ["vienes para empezar", "#1b1b1b"]]);
+      } else if (state === "over") {
+        panel([["TE GANÓ: " + hitLabel.toUpperCase(), "#c0101a"], ["Avanzaste " + pct() + "% del camino", "#1b1b1b"], ["Toca para reintentar", "#555"]]);
+      } else if (state === "win") {
+        panel([["¡LLEGASTE A CHOTA!", "#2f9e3a"], ["Nivel 25 desbloqueado", "#1b1b1b"], ["Nos vemos el 2 de enero", "#555"]]);
+      }
+    }
+
+    function loop(now) {
+      if (state !== "run") return;
+      var dt = Math.min(2, (now - last) / 16.67);
+      last = now;
+      update(dt);
+      if (state === "run") { draw(); requestAnimationFrame(loop); }
+    }
+
+    function onTap(e) {
+      e.preventDefault();
+      initAudio();
+      if (state === "run") jump();
+      else if ((state === "over" || state === "win") && performance.now() - endedAt > 600) start(routeKey);
+    }
+    cv.addEventListener("touchstart", onTap, { passive: false });
+    cv.addEventListener("mousedown", onTap);
+    document.addEventListener("keydown", function (e) {
+      if (state !== "run" || e.target === nameInput) return;
+      if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); jump(); }
+    });
+
+    originsEl.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-route]");
+      if (b) start(b.getAttribute("data-route"));
+    });
+    document.getElementById("gRetry").addEventListener("click", function () { if (routeKey) start(routeKey); });
+    document.getElementById("gShare").addEventListener("click", function () {
+      if (!route) return;
+      var url = location.origin + location.pathname;
+      var msg = state === "win"
+        ? "Llegué de " + route.name + " a Chota en el minijuego del Oxalc Fest. ¿Tú llegas? " + url
+        : "Avancé " + pct() + "% del camino de " + route.name + " a Chota en el minijuego del Oxalc Fest. ¿Me superas? " + url;
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+    });
+
+    draw();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (state !== "run") draw(); });
+  })();
 })();
 </script>
 </body>
