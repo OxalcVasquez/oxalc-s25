@@ -209,7 +209,27 @@
   .toast.show { transform: translate(-50%, 0); }
 
   .hero svg { cursor: pointer; }
-  .hero svg.dance { animation: dance .3s steps(2) infinite; }
+  .hero #cat { animation-delay: .6s; margin-left: -10px; }
+  html { scroll-behavior: smooth; }
+  fieldset { scroll-margin-top: 12px; }
+  .desk {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin-top: 16px; padding: 10px; border-radius: 5px;
+    background: linear-gradient(#3f8be0, #6aa7ea); border: 1px solid #0831d9;
+  }
+  .desk a {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    color: #fff; text-decoration: none; font-size: 12px; text-align: center;
+    text-shadow: 1px 1px 0 #0a246a; padding: 6px 2px; border-radius: 3px;
+  }
+  .desk a:active { background: rgba(10,36,106,.35); }
+  .desk .di {
+    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    background: #ece9d8; color: #0831d9; border: 2px solid #fff; border-radius: 4px;
+    font-family: var(--pixel); font-size: 13px; box-shadow: 2px 2px 0 rgba(0,0,0,.3); text-shadow: none;
+  }
+  .desk a.hot .di { background: #f7c331; color: #c0101a; animation: blink 1.2s steps(2) infinite; }
+  .hero svg.dance, .hero #cat.dance { animation: dance .3s steps(2) infinite; }
   @keyframes dance { 0% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-8px); } }
   #game {
     display: block; width: 100%; height: auto; image-rendering: pixelated;
@@ -256,11 +276,13 @@
     <h1>Jordan está por<br><em>subir de nivel</em></h1>
 
     <div class="hero">
-      <svg id="hero" width="72" height="168" viewBox="0 0 12 28" shape-rendering="crispEdges" role="img" aria-label="Jordan en pixel art: alto y con lentes"></svg>
+      <svg id="hero" width="72" height="168" viewBox="0 0 12 28" shape-rendering="crispEdges" role="img" aria-label="Jordan en pixel art: cabello ondulado, lentes y casaca"></svg>
+      <svg id="cat" width="50" height="60" viewBox="0 0 10 12" shape-rendering="crispEdges" role="img" aria-label="Su gatito en pixel art, blanco y negro"></svg>
       <div class="stats">
         <b>JUGADOR</b><br>Jordan<br>
         <b>CLASE</b><br>Alto con lentes<br>
-        <b>NIVEL</b><br>24 → 25
+        <b>NIVEL</b><br>24 → 25<br>
+        <b>COMPAÑERO</b><br>Su gatito, siempre<br>en el equipo ♥
       </div>
     </div>
 
@@ -270,7 +292,16 @@
       <small>Solo falta tu asistencia para completar la barra.</small>
     </div>
 
-    <fieldset>
+    <nav class="desk" aria-label="Secciones de la invitación">
+      <a href="#mision"><span class="di">»</span>Misión</a>
+      <a href="#recompensas"><span class="di">+</span>Recompensas</a>
+      <a href="#extras"><span class="di">♪</span>Playlist y fotos</a>
+      <a href="#viajeros"><span class="di">⌂</span>Viajeros</a>
+      <a href="#confirmar"><span class="di">✓</span>Confirmar</a>
+      <a href="#arcade" class="hot"><span class="di">▶</span>Minijuego</a>
+    </nav>
+
+    <fieldset id="mision">
       <legend>MISIÓN PRINCIPAL</legend>
       <div class="row"><span class="ico">»</span><div><b>Ir al cumpleaños de Jordan</b><small>Dificultad: fácil. Solo hay que llegar.</small></div></div>
       <div class="row"><span class="ico">◷</span><div>Sábado 2 de enero de 2027<small>2:00 p.m.</small></div></div>
@@ -279,14 +310,14 @@
       <div class="countdown" id="countdown"></div>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="recompensas">
       <legend>RECOMPENSAS</legend>
       <div class="row"><span class="ico">+</span><div><b>Comida</b><small>Habrá comida. Llega con hambre.</small></div></div>
       <div class="row"><span class="ico">+</span><div><b>Música variada</b><small>Y parte de la lista la pones tú (ver misiones secundarias).</small></div></div>
       <div class="row"><span class="ico">+</span><div><b>Pista de baile desbloqueada</b><small>Bailar no es obligatorio, pero da EXP extra.</small></div></div>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="extras">
       <legend>MISIONES SECUNDARIAS</legend>
       <div class="row"><span class="ico">♪</span><div><b>Agrega tu canción</b><small>La playlist es colaborativa. Si no suena, es porque no la agregaste.</small>
         <a class="btn small" href="https://open.spotify.com/playlist/31az2r79wRATzJpVG5Ydjc" target="_blank" rel="noopener">Abrir playlist en Spotify</a></div></div>
@@ -301,7 +332,7 @@
       <div class="row"><span class="ico">i</span><div><b>Regalo: opcional</b><small>Tu presencia ya cuenta como ítem legendario.</small></div></div>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="viajeros">
       <legend>VIAJEROS DESDE CHICLAYO</legend>
       <div class="row"><span class="ico">»</span><div><b>Bus</b><small>Salen en la noche desde Chiclayo.</small>
         <div class="btns"><a class="btn small" href="https://maps.app.goo.gl/exX34MGVGDL3ADtr6" target="_blank" rel="noopener">Transportes Torres</a><a class="btn small" href="https://maps.app.goo.gl/qyEJTGYL7woUdtkp8" target="_blank" rel="noopener">Transportes Delgado Rodríguez</a></div></div></div>
@@ -312,7 +343,7 @@
       <div class="row"><span class="ico">!</span><div><b>Equipa ropa de frío</b><small>En Chota la noche no perdona. Una casaca suma +10 de defensa.</small></div></div>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="confirmar">
       <legend>CONFIRMAR</legend>
       <label class="lbl" for="name">Nombre del jugador</label>
       <input class="name" id="name" type="text" autocomplete="name" placeholder="Escribe tu nombre" maxlength="40">
@@ -323,9 +354,9 @@
       <div class="note">Al aceptar se abre WhatsApp con tu confirmación lista para enviar.</div>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="arcade">
       <legend>ZONA ARCADE</legend>
-      <div class="row" style="border:0;padding-top:0"><div><b>Llega al Oxalc Fest</b><small>Elige desde dónde vienes y salta los obstáculos hasta Chota. Toca la pantalla del juego para saltar.</small></div></div>
+      <div class="row" style="border:0;padding-top:0"><div><b>Llega al Oxalc Fest</b><small>Elige desde dónde vienes y salta los obstáculos hasta Chota junto a tu compañero gatuno. Toca la pantalla del juego para saltar.</small></div></div>
       <canvas id="game" width="320" height="170" aria-label="Minijuego: llega a Chota saltando obstáculos"></canvas>
       <div class="origins" id="origins">
         <button class="btn" type="button" data-route="cajamarca">Cajamarca<small>Fácil</small></button>
@@ -392,28 +423,30 @@
 
   /* ---------- Pixel hero ---------- */
   var COLORS = {
-    h: "#3b2a1f", s: "#e2ae80", g: "#111111", e: "#2a6cf0",
-    m: "#9a4b2e", r: "#d9342b", b: "#2b4a8b", k: "#222222"
+    h: "#2a1d16", s: "#e8b48c", g: "#111111", e: "#cfe3f2", m: "#9a4b2e",
+    n: "#1f2f6b", w: "#f4f4f4", c: "#6fa3dc", t: "#1b1b1b", x: "#000000",
+    b: "#3a3f4a", k: "#222222",
+    K: "#161616", W: "#f5f5f5", P: "#f2a7b0", G: "#b9d77a"
   };
   var SPRITE = [
-    "...hhhhhh...",
-    "..hhhhhhhh..",
-    "..hhssssshh.",
-    "..ssssssss..",
-    "..gggssggg..",
+    "...h.hh.h...",
+    "..hhhhhhhhh.",
+    ".hhhhhhhhhh.",
+    ".hhshhsshhh.",
+    ".hgggssgggh.",
     ".ggeggggegg.",
     "..gggssggg..",
     "..ssssssss..",
     "..sssmmsss..",
     "...ssssss...",
     "....ssss....",
-    "..rrrrrrrr..",
-    ".rrrrrrrrrr.",
-    "srrrrrrrrrrs",
-    "srrrrrrrrrrs",
-    "s.rrrrrrrr.s",
-    "s.rrrrrrrr.s",
-    "..rrrrrrrr..",
+    "..nwwttwwn..",
+    ".nnwwttwwnn.",
+    "nnwwtttxwwnn",
+    "nnccttxtccnn",
+    "n.cctxttcc.n",
+    "n.ccxtttcc.n",
+    "s.cxnnnncc.s",
     "..bbbbbbbb..",
     "..bbb..bbb..",
     "..bbb..bbb..",
@@ -425,18 +458,37 @@
     "..kkk..kkk..",
     ".kkkk..kkkk."
   ];
-  var svg = document.getElementById("hero");
+  var CAT = [
+    ".KK....KK.",
+    ".KKK..KKK.",
+    ".KKKKKKKK.",
+    "KKGKWWKGKK",
+    "KKKWWWWKKK",
+    "KKWWPPWWKK",
+    ".KWWWWWWK.",
+    "..KKWWKK..",
+    "..KWWWWK..",
+    ".KKWWWWKK.",
+    ".KKWWWWKKK",
+    ".KWWKKWWKK"
+  ];
   var NS = "http://www.w3.org/2000/svg";
-  SPRITE.forEach(function (row, y) {
-    row.split("").forEach(function (c, x) {
-      if (!COLORS[c]) return;
-      var rect = document.createElementNS(NS, "rect");
-      rect.setAttribute("x", x); rect.setAttribute("y", y);
-      rect.setAttribute("width", 1); rect.setAttribute("height", 1);
-      rect.setAttribute("fill", COLORS[c]);
-      svg.appendChild(rect);
+  function paintSvg(el, rows) {
+    rows.forEach(function (row, y) {
+      row.split("").forEach(function (c, x) {
+        if (!COLORS[c]) return;
+        var rect = document.createElementNS(NS, "rect");
+        rect.setAttribute("x", x); rect.setAttribute("y", y);
+        rect.setAttribute("width", 1); rect.setAttribute("height", 1);
+        rect.setAttribute("fill", COLORS[c]);
+        el.appendChild(rect);
+      });
     });
-  });
+  }
+  var svg = document.getElementById("hero");
+  var catSvg = document.getElementById("cat");
+  paintSvg(svg, SPRITE);
+  paintSvg(catSvg, CAT);
 
   /* ---------- Paint palette ---------- */
   var pal = ["#000","#808080","#800000","#808000","#008000","#008080","#000080","#800080","#808040","#004040","#0080ff","#004080","#8000ff","#804000",
@@ -601,9 +653,10 @@
     if (taps >= 5) {
       taps = 0;
       svg.classList.add("dance");
+      catSvg.classList.add("dance");
       sfx.dance();
       showToast("Desbloqueaste: modo fiesta");
-      setTimeout(function () { svg.classList.remove("dance"); }, 3200);
+      setTimeout(function () { svg.classList.remove("dance"); catSvg.classList.remove("dance"); }, 3200);
     } else {
       sfx.click();
     }
@@ -636,6 +689,24 @@
       });
       return c;
     }
+    function makeSpriteWH(rows, w, h) {
+      var c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      var x = c.getContext("2d");
+      rows.forEach(function (r, y) {
+        r.split("").forEach(function (ch, i) {
+          if (COLORS[ch]) { x.fillStyle = COLORS[ch]; x.fillRect(i, y, 1, 1); }
+        });
+      });
+      return c;
+    }
+    var CAT_RUN = [
+      ".........K.K", "K........KKK", ".K.......KGK", "..KKKKKKKKWP",
+      "..KKKKKKKWW.", "..KWWWWWWK.."
+    ];
+    var CAT_A = makeSpriteWH(CAT_RUN.concat(["..K.K..K.K..", "..W.W..W.W.."]), 12, 8);
+    var CAT_B = makeSpriteWH(CAT_RUN.concat(["...K.KK.K...", "...W.WW.W..."]), 12, 8);
+    var hist = [];
     var SPR_A = makeSprite(SPRITE);
     var SPR_B = makeSprite(SPRITE.slice(0, 19).concat(LEGS_B));
 
@@ -651,8 +722,8 @@
     function pct() { return Math.min(100, Math.floor(dist / route.goal * 100)); }
 
     function reset() {
-      p = { x: 34, y: GROUND - PH, vy: 0, on: true };
-      obs = []; dist = 0; speed = route.speed; frame = 0; nextGap = 180;
+      p = { x: 40, y: GROUND - PH, vy: 0, on: true };
+      obs = []; dist = 0; speed = route.speed; frame = 0; nextGap = 180; hist = [];
     }
 
     function start(key) {
@@ -695,6 +766,8 @@
       p.vy += 0.55 * dt;
       p.y += p.vy * dt;
       if (p.y >= GROUND - PH) { p.y = GROUND - PH; p.vy = 0; p.on = true; }
+      hist.push(GROUND - PH - p.y);
+      if (hist.length > 30) hist.shift();
 
       for (var i = 0; i < obs.length; i++) obs[i].x -= speed * dt;
       obs = obs.filter(function (o) { return o.x + o.w > -60; });
@@ -786,6 +859,11 @@
         if (state !== "run") spr = SPR_A;
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(spr, p.x, p.y, PW, PH);
+
+        // cat companion, follows with a short delay
+        var lift = hist.length > 7 ? hist[hist.length - 8] : 0;
+        var cspr = state === "run" && (lift > 0 || Math.floor(frame / 5) % 2) ? CAT_B : CAT_A;
+        ctx.drawImage(cspr, p.x - 30, GROUND - 16 - lift, 24, 16);
 
         // progress HUD
         var ratio = Math.min(1, d / route.goal);
