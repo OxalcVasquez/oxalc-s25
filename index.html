@@ -201,12 +201,13 @@
   .dialog .foot { text-align: center; padding: 0 12px 14px; }
 
   .toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%);
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, calc(100% + 60px));
+    opacity: 0; visibility: hidden; pointer-events: none;
     background: #ffffe1; border: 1px solid #000; border-radius: 6px; padding: 10px 14px;
-    font-size: 13px; box-shadow: 2px 3px 0 rgba(0,0,0,.25); transition: transform .3s; z-index: 45;
+    font-size: 13px; box-shadow: 2px 3px 0 rgba(0,0,0,.25); transition: transform .3s, opacity .3s, visibility .3s; z-index: 45;
     max-width: 90vw;
   }
-  .toast.show { transform: translate(-50%, 0); }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 
   .hero svg { cursor: pointer; }
   .hero #cat { animation-delay: .6s; margin-left: -10px; }
@@ -244,7 +245,7 @@
   .game-actions.show { display: flex; }
   .game-actions .btn { flex: 1; }
   .game-help { font-size: 12px; color: #555; margin: 8px 0 0; text-align: center; }
-  #mute { position: fixed; right: 10px; bottom: 10px; z-index: 35; min-height: 36px; padding: 6px 10px; font-size: 12px; }
+  #mute { position: fixed; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 35; min-height: 36px; padding: 6px 10px; font-size: 12px; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
