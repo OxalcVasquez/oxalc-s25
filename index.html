@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jordan está por subir de nivel</title>
+<meta name="description" content="Nueva misión desbloqueada: cumpleaños de Jordan. Sábado 2 de enero, 2 p.m.">
+<meta property="og:title" content="Jordan está por subir de nivel">
+<meta property="og:description" content="Nueva misión desbloqueada. ¿Aceptas?">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0a5ef8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --xp-blue: #0a5ef8;
+    --xp-blue-dark: #0831d9;
+    --xp-face: #ece9d8;
+    --xp-border: #7f9db9;
+    --ink: #1b1b1b;
+    --pixel: "Press Start 2P", monospace;
+    --ui: Tahoma, Verdana, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--ui);
+    color: var(--ink);
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 140% 40% at 50% 100%, #4c9a2a 0 60%, transparent 61%),
+      linear-gradient(#3f8be0 0%, #8fc3f2 70%, #bfe0fb 100%);
+    background-attachment: fixed;
+    padding: 14px 10px 90px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---------- Boot screen ---------- */
+  #boot {
+    position: fixed; inset: 0; z-index: 50;
+    background: #000; color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    font-family: var(--pixel); font-size: 12px; text-align: center; padding: 20px;
+    transition: opacity .5s;
+  }
+  #boot.hide { opacity: 0; pointer-events: none; }
+  #boot .logo { font-size: 18px; line-height: 1.6; }
+  #boot .logo span { color: #f7c331; }
+  .bootbar {
+    width: 180px; height: 18px; border: 2px solid #888; border-radius: 4px; padding: 2px; overflow: hidden;
+  }
+  .bootbar i {
+    display: block; height: 100%; width: 40px;
+    background: repeating-linear-gradient(90deg, #2a6cf0 0 10px, transparent 10px 13px);
+    animation: slide 1s linear infinite;
+  }
+  @keyframes slide { from { transform: translateX(-45px); } to { transform: translateX(180px); } }
+  #boot small { font-size: 9px; color: #888; }
+
+  /* ---------- Window ---------- */
+  .window {
+    max-width: 440px; margin: 0 auto;
+    background: var(--xp-face);
+    border: 3px solid var(--xp-blue-dark);
+    border-radius: 9px 9px 3px 3px;
+    box-shadow: 4px 6px 0 rgba(0,0,0,.25);
+    overflow: hidden;
+  }
+  .titlebar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 6px 6px 10px;
+    background: linear-gradient(#3d8dff, var(--xp-blue) 45%, #0848d8);
+    color: #fff; font-weight: bold; font-size: 14px;
+    text-shadow: 1px 1px 0 #0a246a;
+  }
+  .titlebar .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-btn {
+    width: 22px; height: 22px; border: 1px solid #fff; border-radius: 3px;
+    background: linear-gradient(#5ea0ff, #2a6cf0); color: #fff;
+    font: bold 12px/20px var(--ui); text-align: center;
+  }
+  .tb-btn.x { background: linear-gradient(#f08a6a, #d8401c); }
+  .menubar {
+    display: flex; gap: 14px; padding: 4px 10px; font-size: 12px;
+    border-bottom: 1px solid #c8c4b0; background: #f4f2e8;
+  }
+  .menubar u { text-decoration: underline; }
+  .content { padding: 14px 12px 16px; }
+
+  /* ---------- Hero ---------- */
+  .alert {
+    font-family: var(--pixel); font-size: 10px; color: #c0101a;
+    text-align: center; letter-spacing: .5px; animation: blink 1s steps(2) infinite;
+  }
+  @keyframes blink { 50% { opacity: .2; } }
+  h1 {
+    font-family: var(--pixel); font-size: 17px; line-height: 1.65;
+    text-align: center; margin: 12px 0 6px;
+  }
+  h1 em { font-style: normal; color: var(--xp-blue); }
+  .hero {
+    display: flex; align-items: flex-end; justify-content: center; gap: 18px;
+    margin: 14px 0 6px;
+  }
+  .hero svg { image-rendering: pixelated; animation: bob 1.2s steps(2) infinite; }
+  @keyframes bob { 50% { transform: translateY(-4px); } }
+  .stats { font-size: 12px; line-height: 1.7; padding-bottom: 10px; }
+  .stats b { font-family: var(--pixel); font-size: 9px; }
+
+  .xp { margin: 10px 0 2px; }
+  .xp-label { display: flex; justify-content: space-between; font-family: var(--pixel); font-size: 9px; margin-bottom: 5px; }
+  .xp-track {
+    height: 20px; border: 2px solid var(--xp-border); background: #fff; padding: 2px; border-radius: 3px;
+  }
+  .xp-fill {
+    height: 100%; width: 0;
+    background: repeating-linear-gradient(90deg, #37b24d 0 9px, #fff 9px 11px);
+    transition: width 2.2s steps(22);
+  }
+  .xp small { display: block; text-align: right; font-size: 11px; color: #555; margin-top: 4px; }
+
+  /* ---------- Group boxes ---------- */
+  fieldset {
+    border: 1px solid #c8c4b0; border-radius: 5px;
+    margin: 16px 0 0; padding: 10px 12px 12px; background: #fbfaf4;
+  }
+  legend {
+    font-family: var(--pixel); font-size: 10px; color: var(--xp-blue-dark);
+    padding: 0 6px;
+  }
+  .row { display: flex; gap: 10px; padding: 6px 0; font-size: 14px; line-height: 1.45; }
+  .row + .row { border-top: 1px dashed #ddd8c4; }
+  .ico { flex: 0 0 22px; text-align: center; font-family: var(--pixel); font-size: 11px; color: var(--xp-blue); padding-top: 2px; }
+  .row small { color: #666; display: block; font-size: 12px; }
+  .penalty .ico { color: #c0101a; }
+  .countdown { text-align: center; font-family: var(--pixel); font-size: 10px; margin-top: 10px; color: #444; line-height: 1.8; }
+  .countdown b { color: #c0101a; font-size: 14px; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font: 14px var(--ui); color: var(--ink); text-decoration: none;
+    padding: 10px 14px; min-height: 44px;
+    border: 1px solid #003c74; border-radius: 4px;
+    background: linear-gradient(#fff, #f0efe7 60%, #d8d4c4);
+    box-shadow: inset -1px -1px 0 #b5b1a0;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .btn:active { background: linear-gradient(#d8d4c4, #f0efe7); }
+  .btn.small { min-height: 36px; padding: 6px 12px; font-size: 13px; margin-top: 8px; }
+
+  .name {
+    width: 100%; font: 15px var(--ui); padding: 9px 10px; margin-top: 4px;
+    border: 1px solid var(--xp-border); border-radius: 2px; background: #fff;
+  }
+  .name.shake { animation: shake .35s; border-color: #c0101a; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  label.lbl { font-size: 13px; }
+
+  .actions { display: flex; gap: 10px; margin-top: 14px; align-items: center; }
+  #accept {
+    flex: 1; font-family: var(--pixel); font-size: 11px; color: #fff;
+    background: linear-gradient(#5fd068, #2f9e3a 55%, #23802c);
+    border-color: #1a5e21; text-shadow: 1px 1px 0 #14501b; min-height: 52px;
+  }
+  #accept:active { background: linear-gradient(#23802c, #2f9e3a); }
+  #reject {
+    font-size: 13px; min-height: 52px; white-space: nowrap;
+    transition: left .18s ease-out, top .18s ease-out;
+    z-index: 30;
+  }
+  .note { font-size: 12px; color: #555; text-align: center; margin-top: 10px; }
+
+  /* ---------- Paint palette ---------- */
+  .statusbar {
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+    border-top: 1px solid #c8c4b0; background: #f4f2e8; font-size: 11px; color: #444;
+  }
+  .palette { display: grid; grid-template-columns: repeat(14, 12px); grid-template-rows: repeat(2, 12px); gap: 1px; }
+  .palette i { border: 1px solid #808080; }
+
+  /* ---------- Dialog ---------- */
+  .dialog-wrap {
+    position: fixed; inset: 0; z-index: 40; display: none;
+    align-items: center; justify-content: center; background: rgba(0,0,0,.25); padding: 20px;
+  }
+  .dialog-wrap.show { display: flex; }
+  .dialog { width: 100%; max-width: 330px; }
+  .dialog .content { display: flex; gap: 12px; font-size: 14px; line-height: 1.45; }
+  .err-ico {
+    flex: 0 0 34px; height: 34px; border-radius: 50%; background: #d8261c; color: #fff;
+    font: bold 20px/34px var(--ui); text-align: center; border: 2px solid #fff; box-shadow: 0 0 0 1px #8a1a12;
+  }
+  .dialog .foot { text-align: center; padding: 0 12px 14px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%);
+    background: #ffffe1; border: 1px solid #000; border-radius: 6px; padding: 10px 14px;
+    font-size: 13px; box-shadow: 2px 3px 0 rgba(0,0,0,.25); transition: transform .3s; z-index: 45;
+    max-width: 90vw;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="boot" aria-hidden="true">
+  <div class="logo">Jordan<span>OS</span><br>Edición 2027</div>
+  <div class="bootbar"><i></i></div>
+  <small>Cargando misión... (toca para saltar)</small>
+</div>
+
+<main class="window" role="main">
+  <div class="titlebar">
+    <span class="t">mision_cumple.exe</span>
+    <span class="tb-btn" aria-hidden="true">_</span>
+    <span class="tb-btn" aria-hidden="true">□</span>
+    <span class="tb-btn x" aria-hidden="true">×</span>
+  </div>
+  <div class="menubar" aria-hidden="true">
+    <span><u>A</u>rchivo</span><span><u>E</u>dición</span><span><u>F</u>iesta</span><span>Ay<u>u</u>da</span>
+  </div>
+
+  <div class="content">
+    <div class="alert">! NUEVA MISIÓN DESBLOQUEADA !</div>
+    <h1>Jordan está por<br><em>subir de nivel</em></h1>
+
+    <div class="hero">
+      <svg id="hero" width="72" height="168" viewBox="0 0 12 28" shape-rendering="crispEdges" role="img" aria-label="Jordan en pixel art: alto y con lentes"></svg>
+      <div class="stats">
+        <b>JUGADOR</b><br>Jordan<br>
+        <b>CLASE</b><br>Alto con lentes<br>
+        <b>NIVEL</b><br>24 → 25
+      </div>
+    </div>
+
+    <div class="xp">
+      <div class="xp-label"><span>EXP</span><span id="xpPct">0%</span></div>
+      <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+      <small>Solo falta tu asistencia para completar la barra.</small>
+    </div>
+
+    <fieldset>
+      <legend>MISIÓN PRINCIPAL</legend>
+      <div class="row"><span class="ico">»</span><div><b>Ir al cumpleaños de Jordan</b><small>Dificultad: fácil. Solo hay que llegar.</small></div></div>
+      <div class="row"><span class="ico">◷</span><div>Sábado 2 de enero de 2027<small>2:00 p.m.</small></div></div>
+      <div class="row"><span class="ico">⌂</span><div>Punto Fijo Events<small>Jr. Cajamarca 243</small>
+        <a class="btn small" href="https://maps.app.goo.gl/NeAwCGVTRiamuwFq9" target="_blank" rel="noopener">Ver mapa</a></div></div>
+      <div class="countdown" id="countdown"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>RECOMPENSAS</legend>
+      <div class="row"><span class="ico">+</span><div><b>Comida</b><small>Información clasificada. Confía en el proceso.</small></div></div>
+      <div class="row"><span class="ico">+</span><div><b>Música variada</b><small>Hay para todos los gustos, sin excepción.</small></div></div>
+      <div class="row"><span class="ico">+</span><div><b>Pista de baile desbloqueada</b><small>Bailar no es obligatorio, pero da EXP extra.</small></div></div>
+    </fieldset>
+
+    <fieldset class="penalty">
+      <legend>PENALIDAD POR FALTAR</legend>
+      <div class="row"><span class="ico">−</span><div><b>−500 puntos de amistad</b><small>No reembolsables.</small></div></div>
+      <div class="row"><span class="ico">−</span><div><b>Te pierdes la foto grupal</b><small>Y después vas a preguntar "¿por qué no me avisaron?".</small></div></div>
+      <div class="row"><span class="ico">−</span><div><b>Entras a la lista de "dijo que iba y no fue"</b><small>Esa lista es pública y Jordan tiene buena memoria.</small></div></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>REGLAS</legend>
+      <div class="row"><span class="ico">i</span><div>Misión individual: no incluye acompañante.</div></div>
+      <div class="row"><span class="ico">i</span><div>Confirma antes del <b>lunes 28 de diciembre</b>.</div></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>CONFIRMAR</legend>
+      <label class="lbl" for="name">Nombre del jugador</label>
+      <input class="name" id="name" type="text" autocomplete="name" placeholder="Escribe tu nombre" maxlength="40">
+      <div class="actions">
+        <button class="btn" id="accept" type="button">ACEPTAR MISIÓN</button>
+        <button class="btn" id="reject" type="button">Rechazar</button>
+      </div>
+      <div class="note">Al aceptar se abre WhatsApp con tu confirmación lista para enviar.</div>
+    </fieldset>
+  </div>
+
+  <div class="statusbar">
+    <div class="palette" id="palette" aria-hidden="true"></div>
+    <span>Listo</span>
+  </div>
+</main>
+
+<div class="dialog-wrap" id="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <div class="window dialog">
+    <div class="titlebar"><span class="t" id="dlgTitle">rechazar.exe</span><span class="tb-btn x" aria-hidden="true">×</span></div>
+    <div class="content">
+      <div class="err-ico" aria-hidden="true">×</div>
+      <div><b>rechazar.exe dejó de funcionar.</b><br>Esta opción no está disponible para ti. Se recomienda aceptar la misión.</div>
+    </div>
+    <div class="foot"><button class="btn" id="dlgOk" type="button">Ya pe, acepto</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var PHONE = "51948010656";
+  var EVENT_TIME = new Date("2027-01-02T14:00:00-05:00");
+
+  /* ---------- Boot screen ---------- */
+  var boot = document.getElementById("boot");
+  function startApp() {
+    if (boot.classList.contains("hide")) return;
+    boot.classList.add("hide");
+    setTimeout(function () {
+      document.getElementById("xpFill").style.width = "96%";
+      animatePct(96, 2200);
+    }, 300);
+  }
+  boot.addEventListener("click", startApp);
+  setTimeout(startApp, 1800);
+
+  function animatePct(target, ms) {
+    var el = document.getElementById("xpPct");
+    var start = performance.now();
+    (function tick(now) {
+      var p = Math.min(1, (now - start) / ms);
+      el.textContent = Math.round(target * p) + "%";
+      if (p < 1) requestAnimationFrame(tick);
+    })(start);
+  }
+
+  /* ---------- Pixel hero ---------- */
+  var COLORS = {
+    h: "#3b2a1f", s: "#e2ae80", g: "#111111", e: "#2a6cf0",
+    m: "#9a4b2e", r: "#d9342b", b: "#2b4a8b", k: "#222222"
+  };
+  var SPRITE = [
+    "...hhhhhh...",
+    "..hhhhhhhh..",
+    "..hhssssshh.",
+    "..ssssssss..",
+    "..gggssggg..",
+    ".ggeggggegg.",
+    "..gggssggg..",
+    "..ssssssss..",
+    "..sssmmsss..",
+    "...ssssss...",
+    "....ssss....",
+    "..rrrrrrrr..",
+    ".rrrrrrrrrr.",
+    "srrrrrrrrrrs",
+    "srrrrrrrrrrs",
+    "s.rrrrrrrr.s",
+    "s.rrrrrrrr.s",
+    "..rrrrrrrr..",
+    "..bbbbbbbb..",
+    "..bbb..bbb..",
+    "..bbb..bbb..",
+    "..bbb..bbb..",
+    "..bbb..bbb..",
+    "..bbb..bbb..",
+    "..bbb..bbb..",
+    "..bbb..bbb..",
+    "..kkk..kkk..",
+    ".kkkk..kkkk."
+  ];
+  var svg = document.getElementById("hero");
+  var NS = "http://www.w3.org/2000/svg";
+  SPRITE.forEach(function (row, y) {
+    row.split("").forEach(function (c, x) {
+      if (!COLORS[c]) return;
+      var rect = document.createElementNS(NS, "rect");
+      rect.setAttribute("x", x); rect.setAttribute("y", y);
+      rect.setAttribute("width", 1); rect.setAttribute("height", 1);
+      rect.setAttribute("fill", COLORS[c]);
+      svg.appendChild(rect);
+    });
+  });
+
+  /* ---------- Paint palette ---------- */
+  var pal = ["#000","#808080","#800000","#808000","#008000","#008080","#000080","#800080","#808040","#004040","#0080ff","#004080","#8000ff","#804000",
+             "#fff","#c0c0c0","#f00","#ff0","#0f0","#0ff","#00f","#f0f","#ffff80","#00ff80","#80ffff","#8080ff","#ff0080","#ff8040"];
+  var palEl = document.getElementById("palette");
+  pal.forEach(function (c) { var i = document.createElement("i"); i.style.background = c; palEl.appendChild(i); });
+
+  /* ---------- Countdown ---------- */
+  var cd = document.getElementById("countdown");
+  function updateCountdown() {
+    var diff = EVENT_TIME - new Date();
+    if (diff <= 0) { cd.innerHTML = "La misión está <b>en curso</b>"; return; }
+    var days = Math.floor(diff / 864e5);
+    var hours = Math.floor((diff % 864e5) / 36e5);
+    cd.innerHTML = "Faltan <b>" + days + "</b> días y <b>" + hours + "</b> horas";
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 60000);
+
+  /* ---------- Toast ---------- */
+  var toast = document.getElementById("toast");
+  var toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2500);
+  }
+
+  /* ---------- Accept ---------- */
+  var nameInput = document.getElementById("name");
+  document.getElementById("accept").addEventListener("click", function () {
+    var name = nameInput.value.trim();
+    if (!name) {
+      nameInput.classList.remove("shake");
+      void nameInput.offsetWidth;
+      nameInput.classList.add("shake");
+      nameInput.focus();
+      showToast("Primero escribe tu nombre, jugador.");
+      return;
+    }
+    var msg = "¡Misión aceptada! Soy " + name +
+      " y confirmo mi asistencia a tu cumple el sábado 2 de enero a las 2 p.m. en Punto Fijo Events.";
+    document.getElementById("xpFill").style.width = "100%";
+    document.getElementById("xpPct").textContent = "100%";
+    showToast("¡Misión aceptada! Abriendo WhatsApp...");
+    setTimeout(function () {
+      window.location.href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(msg);
+    }, 700);
+  });
+
+  /* ---------- Reject (runs away) ---------- */
+  var reject = document.getElementById("reject");
+  var dialog = document.getElementById("dialog");
+  var LABELS = ["¿Seguro?", "Ni lo intentes", "Muy lento", "Error 404: excusa no encontrada", "Este botón tiene miedo", "Ya pe, acepta nomás"];
+  var tries = 0;
+
+  function flee(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    tries++;
+    if (tries >= 7) { dialog.classList.add("show"); tries = 0; }
+    reject.textContent = LABELS[(tries + LABELS.length - 1) % LABELS.length];
+
+    var r = reject.getBoundingClientRect();
+    var pad = 12;
+    var maxX = Math.max(pad, window.innerWidth - r.width - pad);
+    var maxY = Math.max(pad, window.innerHeight - r.height - pad);
+    var x = pad, y = pad;
+    for (var i = 0; i < 20; i++) {
+      x = pad + Math.random() * (maxX - pad);
+      y = pad + Math.random() * (maxY - pad);
+      if (Math.hypot(x - r.left, y - r.top) > 140) break;
+    }
+    if (reject.style.position !== "fixed") {
+      reject.style.position = "fixed";
+      reject.style.left = r.left + "px";
+      reject.style.top = r.top + "px";
+      void reject.offsetWidth;
+    }
+    reject.style.left = x + "px";
+    reject.style.top = y + "px";
+  }
+  reject.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") flee(e); });
+  reject.addEventListener("touchstart", flee, { passive: false });
+  reject.addEventListener("click", flee);
+  reject.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") flee(e); });
+
+  document.getElementById("dlgOk").addEventListener("click", function () {
+    dialog.classList.remove("show");
+    nameInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(function () { nameInput.focus(); }, 400);
+  });
+})();
+</script>
+</body>
+</html>
