@@ -935,7 +935,19 @@
       hearts = []; nextHeart = HEART_MIN + Math.random() * HEART_RAND; inv = 0; pops = [];
     }
 
+    function requireName() {
+      if (playerName()) return true;
+      gName.classList.remove("shake");
+      void gName.offsetWidth;
+      gName.classList.add("shake");
+      gName.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(function () { gName.focus(); }, 300);
+      showToast("Escribe tu nombre para jugar y entrar al ranking");
+      return false;
+    }
+
     function start(key) {
+      if (!requireName()) return;
       routeKey = key; route = ROUTES[key];
       Array.prototype.forEach.call(originsEl.children, function (b) {
         b.classList.toggle("on", b.getAttribute("data-route") === key);
