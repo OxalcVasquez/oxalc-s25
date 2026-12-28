@@ -219,7 +219,7 @@
     position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, calc(100% + 60px));
     opacity: 0; visibility: hidden; pointer-events: none;
     background: #ffffe1; border: 1px solid #000; border-radius: 6px; padding: 10px 14px;
-    font-size: 13px; box-shadow: 2px 3px 0 rgba(0,0,0,.25); transition: transform .3s, opacity .3s, visibility .3s; z-index: 45;
+    font-size: 13px; box-shadow: 2px 3px 0 rgba(0,0,0,.25); transition: transform .3s, opacity .3s, visibility .3s; z-index: 60;
     max-width: 90vw;
   }
   .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
@@ -261,6 +261,18 @@
   .game-actions .btn { flex: 1; }
   .game-help { font-size: 12px; color: #555; margin: 8px 0 0; text-align: center; }
   .player { display: block; margin-top: 8px; }
+  .expand { display: block; margin: 6px 0 0 auto; min-height: 0; padding: 4px 10px; font-size: 12px; }
+  .stage.big {
+    position: fixed; inset: 0; z-index: 50; background: #111;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    --gw: min(96vw, calc((100vh - 120px) * 32 / 17));
+  }
+  @supports (height: 100dvh) { .stage.big { --gw: min(96vw, calc((100dvh - 120px) * 32 / 17)); } }
+  .stage.big #game, .stage.big .origins, .stage.big .game-actions { width: var(--gw); }
+  .stage.big #game { margin-top: 0 !important; }
+  .stage.big .expand { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); font-size: 16px; padding: 4px 12px; }
+  body.no-scroll { overflow: hidden; }
   .prize { margin: 12px 0 0; padding: 6px 8px; font-size: 13px; text-align: center; background: #fff6cc; border: 1px solid #e0c35a; }
   .board { margin-top: 8px; border: 1px solid var(--xp-border); background: #fff; }
   .board-tabs { display: flex; }
@@ -395,6 +407,7 @@
       <div class="row" style="border:0;padding-top:0"><div><b>Llega al Oxalc Fest</b><small>Elige desde dónde vienes y avanza lo más lejos que puedas junto a Oreo. El juego no termina hasta que te gane un obstáculo. Toca la pantalla del juego para saltar. Cada 700 m Oreo se carga y rompe el siguiente obstáculo por ti, y de vez en cuando aparece un corazón en el aire: sáltalo para ganar una vida extra.</small></div></div>
       <label class="lbl player" for="gName">Tu nombre para el ranking</label>
       <input class="name" id="gName" type="text" autocomplete="nickname" placeholder="Así aparecerás en el ranking" maxlength="20">
+      <div class="stage" id="stage">
       <canvas id="game" style="margin-top:8px" width="320" height="170" aria-label="Minijuego: llega a Chota saltando obstáculos"></canvas>
       <div class="origins" id="origins">
         <button class="btn" type="button" data-route="cajamarca">Cajamarca<small>Fácil</small></button>
@@ -404,6 +417,8 @@
       <div class="game-actions" id="gameActions">
         <button class="btn" type="button" id="gRetry">Otra vez</button>
         <button class="btn" type="button" id="gShare">Compartir puntaje</button>
+      </div>
+      <button class="btn expand" type="button" id="gExpand" aria-pressed="false">⛶ Ampliar</button>
       </div>
       <p class="game-help" id="gHelp">Pista: tócame 5 veces arriba. Sí, a mí, al personaje.</p>
       <p class="prize">🏆 El mejor puntaje del ranking se lleva un premio en el Oxalc Fest.</p>
@@ -935,8 +950,24 @@
       hearts = []; nextHeart = HEART_MIN + Math.random() * HEART_RAND; inv = 0; pops = [];
     }
 
+    var stageEl = document.getElementById("stage");
+    var expandBtn = document.getElementById("gExpand");
+    function setExpanded(on) {
+      stageEl.classList.toggle("big", on);
+      document.body.classList.toggle("no-scroll", on);
+      expandBtn.textContent = on ? "×" : "⛶ Ampliar";
+      expandBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      expandBtn.setAttribute("aria-label", on ? "Cerrar juego ampliado" : "Ampliar juego");
+      if (!on) stageEl.scrollIntoView({ block: "center" });
+    }
+    expandBtn.addEventListener("click", function () { setExpanded(!stageEl.classList.contains("big")); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && stageEl.classList.contains("big")) setExpanded(false);
+    });
+
     function requireName() {
       if (playerName()) return true;
+      if (stageEl.classList.contains("big")) setExpanded(false);
       gName.classList.remove("shake");
       void gName.offsetWidth;
       gName.classList.add("shake");
