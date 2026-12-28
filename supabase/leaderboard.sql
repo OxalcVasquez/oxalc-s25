@@ -64,9 +64,12 @@ begin
 end;
 $$;
 
--- Called when a game ends. Each run can submit once.
+-- Called when a game ends. Each run can submit once, even if rejected.
+-- Returns false instead of raising on a rejected score, so the run stays
+-- burned (an exception would roll back the "used" flag).
+drop function if exists public.submit_score(uuid, text, integer);
 create or replace function public.submit_score(p_run uuid, p_name text, p_meters integer)
-returns void
+returns boolean
 language plpgsql
 security definer
 set search_path = public
@@ -88,12 +91,14 @@ begin
   -- 40 m/s is above the real 38.4 m/s cap; +30 m covers clock jitter.
   v_max := floor(v_elapsed * 40) + 30;
 
-  if p_meters is null or p_meters < 1 or p_meters > v_max then
-    raise exception 'score rejected';
+  if p_meters is null or p_meters < 1 or p_meters > v_max
+     or p_name is null or char_length(btrim(p_name)) not between 1 and 20 then
+    return false;
   end if;
 
   insert into scores (name, route, meters)
   values (btrim(p_name), v_run.route, p_meters);
+  return true;
 end;
 $$;
 

@@ -898,7 +898,8 @@
       var run = pending;
       pending = null;
       sb("rpc/submit_score", { p_run: run.id, p_name: name, p_meters: run.meters })
-        .then(function () {
+        .then(function (ok) {
+          if (ok !== true) throw new Error("rejected");
           boardRoute = run.route;
           showToast("Puntaje guardado en el ranking");
           return loadBoard();
