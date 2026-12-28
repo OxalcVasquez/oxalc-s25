@@ -392,7 +392,7 @@
 
     <fieldset id="arcade">
       <legend>ZONA ARCADE</legend>
-      <div class="row" style="border:0;padding-top:0"><div><b>Llega al Oxalc Fest</b><small>Elige desde dónde vienes y avanza lo más lejos que puedas junto a Oreo. El juego no termina hasta que te gane un obstáculo. Toca la pantalla del juego para saltar.</small></div></div>
+      <div class="row" style="border:0;padding-top:0"><div><b>Llega al Oxalc Fest</b><small>Elige desde dónde vienes y avanza lo más lejos que puedas junto a Oreo. El juego no termina hasta que te gane un obstáculo. Toca la pantalla del juego para saltar. Cada 700 m Oreo se carga y rompe el siguiente obstáculo por ti, y de vez en cuando aparece un corazón en el aire: sáltalo para ganar una vida extra.</small></div></div>
       <label class="lbl player" for="gName">Tu nombre para el ranking</label>
       <input class="name" id="gName" type="text" autocomplete="nickname" placeholder="Así aparecerás en el ranking" maxlength="20">
       <canvas id="game" style="margin-top:8px" width="320" height="170" aria-label="Minijuego: llega a Chota saltando obstáculos"></canvas>
@@ -821,6 +821,12 @@
     var best = {};
     try { best = JSON.parse(store("oxalcBestM") || "{}") || {}; } catch (e) { best = {}; }
     var MILE = 1000; // world units between distance markers (= 100 m)
+    var OREO_EVERY = 7000;        // Oreo recharges every 700 m
+    var POUNCE_HIT = 8;           // frames until Oreo breaks the obstacle
+    var POUNCE_END = 20;          // frames until Oreo is back in place
+    var HEART_MIN = 15000, HEART_RAND = 10000; // a heart every 1500-2500 m
+    var INVULNERABLE = 60;        // frames of grace after losing a life
+    var lives, oreoReady, oreoNext, pounce, hearts, nextHeart, inv, pops;
 
     var state = "menu", routeKey = null, route = null;
     var p, obs, dist, speed, frame, last, nextGap, hitLabel = "", endedAt = 0, newRecord = false, nextMile;
@@ -925,6 +931,8 @@
     function reset() {
       p = { x: 40, y: GROUND - PH, vy: 0, on: true };
       obs = []; dist = 0; speed = route.speed; frame = 0; nextGap = 180; hist = []; nextMile = MILE;
+      lives = 0; oreoReady = false; oreoNext = OREO_EVERY; pounce = null;
+      hearts = []; nextHeart = HEART_MIN + Math.random() * HEART_RAND; inv = 0; pops = [];
     }
 
     function start(key) {
@@ -969,6 +977,65 @@
       draw();
     }
 
+    function pop(str, x, y, color) { pops.push({ s: str, x: x, y: y, c: color, t: 40 }); }
+
+    function meow() { tone(1175, 0.07, "triangle"); tone(880, 0.14, "triangle", 0.07); }
+
+    function updateHelpers(dt) {
+      // Oreo charges, then pounces on the next obstacle in front of the player
+      if (!oreoReady && !pounce && dist >= oreoNext) {
+        oreoReady = true;
+        pop("OREO LISTA", p.x, p.y - 8, "#fff");
+        meow();
+      }
+      if (oreoReady && !pounce) {
+        for (var i = 0; i < obs.length; i++) {
+          var o = obs[i];
+          if (o.x > p.x && o.x - p.x < 110) {
+            pounce = { o: o, t: 0, x: o.x + o.w / 2, y: GROUND - o.h, done: false };
+            oreoReady = false;
+            meow();
+            break;
+          }
+        }
+      }
+      if (pounce) {
+        pounce.t += dt;
+        pounce.x -= speed * dt;
+        if (!pounce.done && pounce.t >= POUNCE_HIT) {
+          pounce.done = true;
+          obs = obs.filter(function (o) { return o !== pounce.o; });
+          pop("¡MIAU!", pounce.x, pounce.y - 6, "#c0101a");
+          tone(220, 0.08, "sawtooth");
+        }
+        if (pounce.t >= POUNCE_END) { pounce = null; oreoNext = dist + OREO_EVERY; }
+      }
+
+      // Hearts float at jump height; holding more than one life is not allowed
+      if (dist >= nextHeart) {
+        if (!lives) hearts.push({ x: W + 10, y: GROUND - PH - 46 });
+        nextHeart = dist + HEART_MIN + Math.random() * HEART_RAND;
+      }
+      for (var h = 0; h < hearts.length; h++) hearts[h].x -= speed * dt;
+      hearts = hearts.filter(function (hh) {
+        var got = !lives && p.x + 4 < hh.x + 12 && p.x + PW - 4 > hh.x && p.y < hh.y + 10 && p.y + PH > hh.y;
+        if (got) { lives = 1; pop("+1 VIDA", hh.x, hh.y - 4, "#c0101a"); tone(1319, 0.08); tone(1760, 0.12, "square", 0.08); }
+        return !got && hh.x > -20;
+      });
+
+      if (inv > 0) inv -= dt;
+      for (var k = 0; k < pops.length; k++) { pops[k].t -= dt; pops[k].y -= 0.4 * dt; }
+      pops = pops.filter(function (pp) { return pp.t > 0; });
+    }
+
+    function drawHeart(x, y, s) {
+      var rows = [".rr.rr.", "rrrrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."];
+      ctx.fillStyle = "#e0203a";
+      rows.forEach(function (r, ry) {
+        for (var rx = 0; rx < r.length; rx++) if (r[rx] === "r") ctx.fillRect(x + rx * s, y + ry * s, s, s);
+      });
+    }
+
     function jump() {
       if (state === "run" && p.on) { p.vy = -8.6; p.on = false; sfx.jump(); }
     }
@@ -984,6 +1051,8 @@
       if (p.y >= GROUND - PH) { p.y = GROUND - PH; p.vy = 0; p.on = true; }
       hist.push(GROUND - PH - p.y);
       if (hist.length > 30) hist.shift();
+
+      updateHelpers(dt);
 
       for (var i = 0; i < obs.length; i++) obs[i].x -= speed * dt;
       obs = obs.filter(function (o) { return o.x + o.w > -60; });
@@ -1002,7 +1071,17 @@
       var px = p.x + 5, py = p.y + 4, pw = PW - 10, ph = PH - 6;
       for (var j = 0; j < obs.length; j++) {
         var o = obs[j], oy = GROUND - o.h;
-        if (px < o.x + o.w && px + pw > o.x && py < oy + o.h && py + ph > oy) { end(o.label); return; }
+        if (inv <= 0 && px < o.x + o.w && px + pw > o.x && py < oy + o.h && py + ph > oy) {
+          if (lives > 0) {
+            lives--;
+            inv = INVULNERABLE;
+            obs.splice(j, 1);
+            pop("¡TE SALVASTE!", p.x + PW / 2, p.y - 8, "#2f9e3a");
+            sfx.hit();
+            return;
+          }
+          end(o.label); return;
+        }
       }
     }
 
@@ -1072,17 +1151,34 @@
         var spr = !p.on || Math.floor(frame / 6) % 2 ? SPR_B : SPR_A;
         if (state !== "run") spr = SPR_A;
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(spr, p.x, p.y, PW, PH);
+        hearts.forEach(function (hh) { drawHeart(hh.x, hh.y, 2); });
+        if (!(inv > 0 && Math.floor(inv / 4) % 2)) ctx.drawImage(spr, p.x, p.y, PW, PH);
 
         // cat companion, follows with a short delay
         var lift = hist.length > 7 ? hist[hist.length - 8] : 0;
         var cspr = state === "run" && (lift > 0 || Math.floor(frame / 5) % 2) ? CAT_B : CAT_A;
-        ctx.drawImage(cspr, p.x - 30, GROUND - 16 - lift, 24, 16);
+        var cx = p.x - 30, cy = GROUND - 16 - lift;
+        if (pounce) {
+          // arc out to the obstacle, then back to the player
+          var out = pounce.t < POUNCE_HIT;
+          var k = out ? pounce.t / POUNCE_HIT : 1 - (pounce.t - POUNCE_HIT) / (POUNCE_END - POUNCE_HIT);
+          var tx = pounce.x - 12, ty = pounce.y - 16;
+          cx = cx + (tx - cx) * k;
+          cy = cy + (ty - cy) * k - Math.sin(k * Math.PI) * 24;
+          cspr = CAT_B;
+        }
+        ctx.drawImage(cspr, cx, cy, 24, 16);
 
         // score HUD
         text("DESDE " + route.name.toUpperCase(), 8, 16, "#fff", "left");
         text(meters() + " m", W - 8, 16, "#fff", "right");
         if (best[routeKey]) text("RÉCORD " + best[routeKey] + " m", W - 8, 28, "#e8f2ff", "right");
+        if (state === "run") {
+          var charge = oreoReady ? 1 : pounce ? 0 : 1 - Math.max(0, oreoNext - dist) / OREO_EVERY;
+          text(oreoReady ? "OREO LISTA" : "OREO " + Math.floor(charge * 100) + "%", 8, 28, oreoReady ? "#f7c331" : "#e8f2ff", "left");
+          if (lives) drawHeart(8, 34, 1.5);
+        }
+        pops.forEach(function (pp) { text(pp.s, pp.x, pp.y, pp.c); });
       }
 
       if (state === "menu") {
