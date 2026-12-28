@@ -260,6 +260,23 @@
   .game-actions.show { display: flex; }
   .game-actions .btn { flex: 1; }
   .game-help { font-size: 12px; color: #555; margin: 8px 0 0; text-align: center; }
+  .player { display: block; margin-top: 8px; }
+  .board { margin-top: 12px; border: 1px solid var(--xp-border); background: #fff; }
+  .board-tabs { display: flex; }
+  .board-tabs button {
+    flex: 1; font: 12px var(--ui); padding: 6px 4px; border: 0; border-bottom: 1px solid var(--xp-border);
+    background: #ece9d8; cursor: pointer;
+  }
+  .board-tabs button + button { border-left: 1px solid var(--xp-border); }
+  .board-tabs button.on { background: #fff; border-bottom-color: #fff; font-weight: bold; }
+  .board ol { list-style: none; margin: 0; padding: 4px 8px; font-size: 13px; }
+  .board li { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #ddd8c4; }
+  .board li:last-child { border-bottom: 0; }
+  .board li .pos { width: 22px; color: #555; font-family: var(--pixel); font-size: 9px; line-height: 18px; }
+  .board li .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .board li .m { font-weight: bold; }
+  .board li.me { background: #fff6cc; }
+  .board .empty { color: #555; justify-content: center; }
   #mute { position: fixed; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 35; min-height: 36px; padding: 6px 10px; font-size: 12px; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -375,7 +392,9 @@
     <fieldset id="arcade">
       <legend>ZONA ARCADE</legend>
       <div class="row" style="border:0;padding-top:0"><div><b>Llega al Oxalc Fest</b><small>Elige desde dónde vienes y avanza lo más lejos que puedas junto a Oreo. El juego no termina hasta que te gane un obstáculo. Toca la pantalla del juego para saltar.</small></div></div>
-      <canvas id="game" width="320" height="170" aria-label="Minijuego: llega a Chota saltando obstáculos"></canvas>
+      <label class="lbl player" for="gName">Tu nombre para el ranking</label>
+      <input class="name" id="gName" type="text" autocomplete="nickname" placeholder="Así aparecerás en el ranking" maxlength="20">
+      <canvas id="game" style="margin-top:8px" width="320" height="170" aria-label="Minijuego: llega a Chota saltando obstáculos"></canvas>
       <div class="origins" id="origins">
         <button class="btn" type="button" data-route="cajamarca">Cajamarca<small>Fácil</small></button>
         <button class="btn" type="button" data-route="chiclayo">Chiclayo<small>Normal</small></button>
@@ -386,6 +405,14 @@
         <button class="btn" type="button" id="gShare">Compartir puntaje</button>
       </div>
       <p class="game-help" id="gHelp">Pista: tócame 5 veces arriba. Sí, a mí, al personaje.</p>
+      <div class="board" id="board" aria-live="polite">
+        <div class="board-tabs" id="boardTabs" role="tablist" aria-label="Ranking por ruta">
+          <button type="button" role="tab" data-board="cajamarca">Cajamarca</button>
+          <button type="button" role="tab" data-board="chiclayo" class="on">Chiclayo</button>
+          <button type="button" role="tab" data-board="lima">Lima</button>
+        </div>
+        <ol id="boardList"><li class="empty">Cargando ranking…</li></ol>
+      </div>
     </fieldset>
   </div>
 
@@ -795,6 +822,97 @@
 
     var state = "menu", routeKey = null, route = null;
     var p, obs, dist, speed, frame, last, nextGap, hitLabel = "", endedAt = 0, newRecord = false, nextMile;
+    /* ---------- Leaderboard (Supabase) ---------- */
+    var SB_URL = "https://tfnifqmrkrvzxcndiimf.supabase.co";
+    var SB_KEY = "sb_publishable_cMepe5AZVf1K--jXdW08AQ_AW0il7FI";
+    var gName = document.getElementById("gName");
+    var boardTabs = document.getElementById("boardTabs");
+    var boardList = document.getElementById("boardList");
+    var boardRoute = "chiclayo", boardRows = null;
+    var runId = null, pending = null;
+
+    gName.value = store("oxalcPlayer") || "";
+
+    function sb(path, body) {
+      return fetch(SB_URL + "/rest/v1/" + path, {
+        method: body ? "POST" : "GET",
+        headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined
+      }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.status === 204 ? null : r.json();
+      });
+    }
+
+    function playerName() {
+      var n = gName.value.trim().slice(0, 20);
+      if (n) store("oxalcPlayer", n);
+      return n;
+    }
+
+    function renderBoard() {
+      Array.prototype.forEach.call(boardTabs.children, function (b) {
+        var on = b.getAttribute("data-board") === boardRoute;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      boardList.textContent = "";
+      if (!boardRows) {
+        var err = document.createElement("li");
+        err.className = "empty";
+        err.textContent = "No se pudo cargar el ranking.";
+        boardList.appendChild(err);
+        return;
+      }
+      var me = (gName.value.trim() || "").toLowerCase();
+      var rows = boardRows.filter(function (r) { return r.route === boardRoute; }).slice(0, 10);
+      if (!rows.length) {
+        var e = document.createElement("li");
+        e.className = "empty";
+        e.textContent = "Nadie ha llegado desde aquí todavía. ¡Sé el primero!";
+        boardList.appendChild(e);
+        return;
+      }
+      rows.forEach(function (r, i) {
+        var li = document.createElement("li");
+        if (me && r.name.toLowerCase() === me) li.className = "me";
+        var pos = document.createElement("span"); pos.className = "pos"; pos.textContent = i + 1;
+        var who = document.createElement("span"); who.className = "who"; who.textContent = r.name;
+        var m = document.createElement("span"); m.className = "m"; m.textContent = r.meters + " m";
+        li.appendChild(pos); li.appendChild(who); li.appendChild(m);
+        boardList.appendChild(li);
+      });
+    }
+
+    function loadBoard() {
+      return sb("leaderboard?select=name,route,meters&order=meters.desc&limit=300")
+        .then(function (rows) { boardRows = rows; })
+        .catch(function () { boardRows = null; })
+        .then(renderBoard);
+    }
+
+    function submitPending() {
+      if (!pending) return;
+      var name = playerName();
+      if (!name) return;
+      var run = pending;
+      pending = null;
+      sb("rpc/submit_score", { p_run: run.id, p_name: name, p_meters: run.meters })
+        .then(function () {
+          boardRoute = run.route;
+          showToast("Puntaje guardado en el ranking");
+          return loadBoard();
+        })
+        .catch(function () { showToast("No se pudo guardar en el ranking"); });
+    }
+
+    boardTabs.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-board]");
+      if (b) { boardRoute = b.getAttribute("data-board"); renderBoard(); }
+    });
+    gName.addEventListener("change", function () { playerName(); submitPending(); renderBoard(); });
+    loadBoard();
+
     var originsEl = document.getElementById("origins");
     var actionsEl = document.getElementById("gameActions");
     var helpEl = document.getElementById("gHelp");
@@ -814,6 +932,12 @@
       actionsEl.classList.remove("show");
       helpEl.textContent = best[key] ? "Tu récord desde " + route.name + ": " + best[key] + " m" : "Toca la pantalla del juego para saltar.";
       reset();
+      runId = null; pending = null;
+      var thisRun = {};
+      runId = thisRun;
+      sb("rpc/start_run", { p_route: key })
+        .then(function (id) { if (runId === thisRun) thisRun.id = id; })
+        .catch(function () {});
       state = "run";
       last = performance.now();
       requestAnimationFrame(loop);
@@ -833,6 +957,12 @@
       sfx.hit();
       if (newRecord && score > 0) setTimeout(sfx.levelUp, 450);
       actionsEl.classList.add("show");
+      if (score > 0 && runId && runId.id) {
+        pending = { id: runId.id, route: routeKey, meters: score };
+        runId = null;
+        if (gName.value.trim()) submitPending();
+        else showToast("Escribe tu nombre arriba para entrar al ranking");
+      }
       draw();
     }
 
@@ -981,7 +1111,7 @@
     cv.addEventListener("touchstart", onTap, { passive: false });
     cv.addEventListener("mousedown", onTap);
     document.addEventListener("keydown", function (e) {
-      if (state !== "run" || e.target === nameInput) return;
+      if (state !== "run" || e.target === nameInput || e.target === gName) return;
       if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); jump(); }
     });
 
