@@ -261,7 +261,8 @@
   .game-actions .btn { flex: 1; }
   .game-help { font-size: 12px; color: #555; margin: 8px 0 0; text-align: center; }
   .player { display: block; margin-top: 8px; }
-  .board { margin-top: 12px; border: 1px solid var(--xp-border); background: #fff; }
+  .prize { margin: 12px 0 0; padding: 6px 8px; font-size: 13px; text-align: center; background: #fff6cc; border: 1px solid #e0c35a; }
+  .board { margin-top: 8px; border: 1px solid var(--xp-border); background: #fff; }
   .board-tabs { display: flex; }
   .board-tabs button {
     flex: 1; font: 12px var(--ui); padding: 6px 4px; border: 0; border-bottom: 1px solid var(--xp-border);
@@ -405,6 +406,7 @@
         <button class="btn" type="button" id="gShare">Compartir puntaje</button>
       </div>
       <p class="game-help" id="gHelp">Pista: tócame 5 veces arriba. Sí, a mí, al personaje.</p>
+      <p class="prize">🏆 El mejor puntaje del ranking se lleva un premio en el Oxalc Fest.</p>
       <div class="board" id="board" aria-live="polite">
         <div class="board-tabs" id="boardTabs" role="tablist" aria-label="Ranking por ruta">
           <button type="button" role="tab" data-board="cajamarca">Cajamarca</button>
