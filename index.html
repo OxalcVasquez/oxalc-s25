@@ -261,6 +261,13 @@
   .game-actions .btn { flex: 1; }
   .game-help { font-size: 12px; color: #555; margin: 8px 0 0; text-align: center; }
   .player { display: block; margin-top: 8px; }
+  .arrivals-count { font-size: 13px; margin: 0 0 8px; }
+  .arrivals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .arrival { margin: 0; border: 1px solid var(--xp-border); background: #fff; padding: 4px; }
+  .arrival:only-child { grid-column: 1 / -1; }
+  .arrival img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: #ddd8c4; }
+  .arrival figcaption { font-size: 12px; line-height: 1.35; padding: 5px 2px 1px; }
+  .arrival figcaption b { display: block; font-size: 13px; }
   .expand { display: block; margin: 6px 0 0 auto; min-height: 0; padding: 4px 10px; font-size: 12px; }
   .stage.big {
     position: fixed; inset: 0; z-index: 50; background: #111;
@@ -389,6 +396,12 @@
       <div class="row"><span class="ico">⌂</span><div><b>Hospedaje en Chota</b><small>Punto de guardado para recuperar vida después de la fiesta.</small>
         <div class="btns"><a class="btn small" href="https://maps.app.goo.gl/dDhpuHN5apqFfSASA" target="_blank" rel="noopener">Hotel JAE</a><a class="btn small" href="https://maps.app.goo.gl/vNMCvK18McQGtoBh9" target="_blank" rel="noopener">Hotel Salinas</a><a class="btn small" href="https://maps.app.goo.gl/KpdDQh5eN2RSwuSw8" target="_blank" rel="noopener">El Ángel Hotel Premium</a></div></div></div>
       <div class="row"><span class="ico">!</span><div><b>Equipa ropa de frío</b><small>En Chota la noche no perdona. Una casaca suma +10 de defensa.</small></div></div>
+    </fieldset>
+
+    <fieldset id="conectados">
+      <legend>JUGADORES CONECTADOS</legend>
+      <p class="arrivals-count" id="arrivalsCount"></p>
+      <div class="arrivals" id="arrivals"></div>
     </fieldset>
 
     <fieldset id="confirmar">
@@ -687,6 +700,32 @@
     nameInput.scrollIntoView({ behavior: "smooth", block: "center" });
     setTimeout(function () { nameInput.focus(); }, 400);
   });
+
+  /* ---------- Arrivals (photos added manually, newest first) ---------- */
+  var ARRIVALS = [
+    { name: "Marcelo Flow", from: "Chiclayo", photo: "photos/marcelo-flow.jpg" }
+  ];
+  (function () {
+    var list = document.getElementById("arrivals");
+    var count = document.getElementById("arrivalsCount");
+    var n = ARRIVALS.length;
+    count.textContent = n
+      ? n + (n === 1 ? " viajero ya llegó a Chota." : " viajeros ya llegaron a Chota.")
+      : "Esperando a los primeros jugadores...";
+    ARRIVALS.forEach(function (a) {
+      var fig = document.createElement("figure");
+      fig.className = "arrival";
+      var img = document.createElement("img");
+      img.src = a.photo; img.alt = a.name + " llegando a Chota"; img.loading = "lazy"; img.decoding = "async";
+      var cap = document.createElement("figcaption");
+      var b = document.createElement("b");
+      b.textContent = "🎮 " + a.name;
+      cap.appendChild(b);
+      cap.appendChild(document.createTextNode("se unió a la partida desde " + a.from));
+      fig.appendChild(img); fig.appendChild(cap);
+      list.appendChild(fig);
+    });
+  })();
 
   /* ---------- Sound (Web Audio, no files) ---------- */
   function store(key, val) {
