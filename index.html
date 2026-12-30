@@ -841,7 +841,9 @@
     var POUNCE_END = 20;          // frames until Oreo is back in place
     var HEART_MIN = 15000, HEART_RAND = 10000; // a heart every 1500-2500 m
     var INVULNERABLE = 60;        // frames of grace after losing a life
-    var lives, oreoReady, oreoNext, pounce, hearts, nextHeart, inv, pops;
+    var TNT_CHANCE = 0.15;        // share of obstacles that are TNT boxes
+    var SPARK_COLORS = ["#f7c331", "#ff5ab0", "#4fd1ff", "#7dff6a", "#ffffff", "#ff8a3d"];
+    var lives, oreoReady, oreoNext, pounce, hearts, nextHeart, inv, pops, sparks;
 
     var state = "menu", routeKey = null, route = null;
     var p, obs, dist, speed, frame, last, nextGap, hitLabel = "", endedAt = 0, newRecord = false, nextMile;
@@ -947,7 +949,7 @@
       p = { x: 40, y: GROUND - PH, vy: 0, on: true };
       obs = []; dist = 0; speed = route.speed; frame = 0; nextGap = 180; hist = []; nextMile = MILE;
       lives = 0; oreoReady = false; oreoNext = OREO_EVERY; pounce = null;
-      hearts = []; nextHeart = HEART_MIN + Math.random() * HEART_RAND; inv = 0; pops = [];
+      hearts = []; nextHeart = HEART_MIN + Math.random() * HEART_RAND; inv = 0; pops = []; sparks = [];
     }
 
     var stageEl = document.getElementById("stage");
@@ -1048,8 +1050,8 @@
         if (!pounce.done && pounce.t >= POUNCE_HIT) {
           pounce.done = true;
           obs = obs.filter(function (o) { return o !== pounce.o; });
-          pop("¡MIAU!", pounce.x, pounce.y - 6, "#c0101a");
-          tone(220, 0.08, "sawtooth");
+          if (pounce.o.tnt) fireworks(pounce.x);
+          else tone(220, 0.08, "sawtooth");
         }
         if (pounce.t >= POUNCE_END) { pounce = null; oreoNext = dist + OREO_EVERY; }
       }
@@ -1067,8 +1069,45 @@
       });
 
       if (inv > 0) inv -= dt;
+      stepSparks(dt);
       for (var k = 0; k < pops.length; k++) { pops[k].t -= dt; pops[k].y -= 0.4 * dt; }
       pops = pops.filter(function (pp) { return pp.t > 0; });
+    }
+
+    // Short firework bursts high in the sky, away from the player's path
+    function fireworks(x) {
+      for (var b = 0; b < 3; b++) {
+        var bx = Math.max(20, Math.min(W - 20, x + (b - 1) * 40 + (Math.random() * 20 - 10)));
+        var by = 22 + Math.random() * 30;
+        var color = SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)];
+        for (var n = 0; n < 14; n++) {
+          var a = (n / 14) * Math.PI * 2, v = 1 + Math.random() * 0.8;
+          sparks.push({ x: bx, y: by, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 22 + b * 4, c: color, d: b * 4 });
+        }
+      }
+      tone(90, 0.22, "sawtooth"); tone(60, 0.3, "square", 0.05);
+      tone(1568, 0.05, "square", 0.12); tone(2093, 0.05, "square", 0.2); tone(1760, 0.05, "square", 0.28);
+    }
+
+    function stepSparks(dt) {
+      for (var i = 0; i < sparks.length; i++) {
+        var sp = sparks[i];
+        if (sp.d > 0) { sp.d -= dt; continue; }
+        sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vy += 0.04 * dt; sp.t -= dt;
+      }
+      sparks = sparks.filter(function (sp) { return sp.t > 0; });
+    }
+
+    function drawTnt(o, oy) {
+      ctx.fillStyle = "#000"; ctx.fillRect(o.x - 1, oy - 1, o.w + 2, o.h + 1);
+      ctx.fillStyle = "#b3121b"; ctx.fillRect(o.x, oy, o.w, o.h);
+      ctx.fillStyle = "#7a0a10"; ctx.fillRect(o.x + 7, oy, 1, o.h); ctx.fillRect(o.x + o.w - 8, oy, 1, o.h);
+      ctx.fillStyle = "#f3ead2"; ctx.fillRect(o.x, oy + 5, o.w, 7);
+      ctx.font = "6px 'Press Start 2P', monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#000";
+      ctx.fillText("TNT", o.x + o.w / 2, oy + 11.5);
+      ctx.fillStyle = "#3a2a1a"; ctx.fillRect(o.x + o.w / 2, oy - 5, 1, 5);
+      ctx.fillStyle = Math.floor(frame / 3) % 2 ? "#f7c331" : "#ff5a1f";
+      ctx.fillRect(o.x + o.w / 2 - 1, oy - 7, 3, 3);
     }
 
     function drawHeart(x, y, s) {
@@ -1102,12 +1141,16 @@
 
       var lastO = obs[obs.length - 1];
       if (!lastO || lastO.x < W - nextGap) {
-        obs.push({
-          x: W + 10,
-          w: 12 + Math.random() * 8,
-          h: 14 + Math.random() * 14,
-          label: OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)]
-        });
+        if (Math.random() < TNT_CHANCE) {
+          obs.push({ x: W + 10, w: 22, h: 16, label: "TNT", tnt: true });
+        } else {
+          obs.push({
+            x: W + 10,
+            w: 12 + Math.random() * 8,
+            h: 14 + Math.random() * 14,
+            label: OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)]
+          });
+        }
         nextGap = 150 + Math.random() * 130 + speed * 12;
       }
 
@@ -1120,8 +1163,13 @@
             inv = INVULNERABLE;
             obs.splice(j, 1);
             pop("¡TE SALVASTE!", p.x + PW / 2, p.y - 8, "#2f9e3a");
-            sfx.hit();
+            if (o.tnt) fireworks(o.x); else sfx.hit();
             return;
+          }
+          if (o.tnt) {
+            obs.splice(j, 1);
+            fireworks(o.x);
+            stepSparks(8); // freeze the burst mid-air on the game-over frame
           }
           end(o.label); return;
         }
@@ -1185,6 +1233,7 @@
         // obstacles
         obs.forEach(function (o) {
           var oy = GROUND - o.h;
+          if (o.tnt) { drawTnt(o, oy); return; }
           ctx.fillStyle = "#000"; ctx.fillRect(o.x - 1, oy - 1, o.w + 2, o.h + 1);
           ctx.fillStyle = "#c0101a"; ctx.fillRect(o.x, oy, o.w, o.h);
           text(o.label, o.x + o.w / 2, oy - 4, "#1b1b1b");
@@ -1211,6 +1260,13 @@
           cspr = CAT_B;
         }
         ctx.drawImage(cspr, cx, cy, 24, 16);
+
+        sparks.forEach(function (sp) {
+          if (sp.d > 0) return;
+          ctx.globalAlpha = Math.min(1, sp.t / 10);
+          ctx.fillStyle = sp.c; ctx.fillRect(sp.x, sp.y, 2, 2);
+        });
+        ctx.globalAlpha = 1;
 
         // score HUD
         text("DESDE " + route.name.toUpperCase(), 8, 16, "#fff", "left");
